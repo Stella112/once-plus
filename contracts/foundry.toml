@@ -1,0 +1,33 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+fs_permissions = [{ access = "read", path = "./" }, { access = "read-write", path = "../deployments" }]
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 128
+depth = 64
+fail_on_revert = false
+
+# Fork profile: real tUSD8 + live ML-DSA verifier; ffi signs ML-DSA with tools/mldsa/cli.ts
+[profile.fork]
+ffi = true
+
+[rpc_endpoints]
+aevum = "${AEVUM_RPC_URL}"
+
+[lint]
+lint_on_build = false
