@@ -240,7 +240,7 @@ Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The f
 ## Exactness pass (2026-12-10, evening)
 - `GET /verify/:id` and `GET /obligations/:id` return the described field set for every recipe (null where a recipe has no equivalent; recipe data under `details`). `GET /claims/:id` contributors are `{lender, amount}`.
 - Problem section: every figure sourced except the Hin Leong "several BLs with different dates" detail, which stays UNVERIFIED after a second search.
-- qID fallback verifier: `QidMLDSAAdapter` built and tested (ADR-024); not wired into the deployment, no keys registered on the other team's store.
+- qID fallback verifier: `QidMLDSAAdapter` live at 0xda178686542e1b2fcb68e1097b7001021e5ee404; ONCE's 3 ML-DSA keys registered and expanded on the qID store; real signature valid, tampered rejected (ADR-024). The v3 contracts still use the eth-act adapter.
 - SMS: Twilio trial webhook supported (signature-checked); mock stays the default. QDay bundler retried (attempt 4): send timed out on QDay's side.
 - Offline relay: a queued payment now retries every 5 s (up to 12) once online. Web e2e with the fix: PASS. Two other runs failed before the app started because anvil could not fork the slow Aevum RPC; the fork start now retries 3 times with a 3-minute wait.
 - Vercel: production build passes; pages serve with no demo keys; 14 `.env` secrets scanned for in the build output, none found (docs/DEPLOY.md).

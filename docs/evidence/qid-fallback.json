@@ -1,0 +1,148 @@
+{
+  "store": "0x44f5597c0a0aa0d9a7636be97039948d03f76065",
+  "adapter": "0xda178686542e1b2fcb68e1097b7001021e5ee404",
+  "keys": [
+    {
+      "name": "carrier",
+      "keyId": "0xea64f365fca44517bb9e6441a54b9753782b504a10f3c6573eb3d7b9f3fda59e",
+      "ready": true
+    },
+    {
+      "name": "recovery",
+      "keyId": "0x6dd74fe5e75f02561d60f1f58fd45c43051c7ae27294cdcc2489556ab49fe40c",
+      "ready": true
+    },
+    {
+      "name": "verifier",
+      "keyId": "0x43b2a00cdd74cc56c407563811e8566af39a320966748c06ca6ce4f1e99117e6",
+      "ready": true
+    }
+  ],
+  "txs": [
+    {
+      "label": "register carrier",
+      "txHash": "0xe9698812d19b7c40e5de38b3ae4cff45ffc4bc25ec348371518e1f043780a4ec",
+      "run": 1
+    },
+    {
+      "label": "expand carrier row 0",
+      "txHash": "0x6444b1c1bf79fee06a43edeaa428ffab446e2d8b8e5c5194f7519ee22d9deab5",
+      "run": 1
+    },
+    {
+      "label": "expand carrier row 1",
+      "txHash": "0xee8d126da7a2d1e18207fb636d573a26362174dfa496effed9a1bc67ba367f40",
+      "run": 1
+    },
+    {
+      "label": "expand carrier row 3",
+      "txHash": "0x61b89422e6a7e304a266e0b67411c4ab529ae34cc8d5e18aab6ba0c528308ec3",
+      "run": 1
+    },
+    {
+      "label": "register recovery",
+      "txHash": "0x762a8b5eb58c274828e9e4e4b5dc3353fa4561c7d56ae381a4fb121579b5baea",
+      "run": 1
+    },
+    {
+      "label": "expand recovery row 0",
+      "txHash": "0xaaa50a6d012b34948dad82e7cb84b8460c6a9a5cecc4db728fe5387b40d55d84",
+      "run": 1
+    },
+    {
+      "label": "expand recovery row 1",
+      "txHash": "0x4b0e095647bd6b7c517c82a2f2185cec2c999a523fe2ca07c37af0c31c74da51",
+      "run": 1
+    },
+    {
+      "label": "expand recovery row 3",
+      "txHash": "0xfeec1a108a832f7d3bcb17f628e280384a23b513bb3138b8d608aab5b142b20a",
+      "run": 1
+    },
+    {
+      "label": "register verifier",
+      "txHash": "0xda0e01ac552a24dbdfb593fc640e8fe98bcdabb88d44104535748cd931586982",
+      "run": 1
+    },
+    {
+      "label": "expand verifier row 0",
+      "txHash": "0x6e4c91d88be3b40a982b093b9cc2938942a4191927203cb2d26b8bca362f5f19",
+      "run": 1
+    },
+    {
+      "label": "expand verifier row 1",
+      "txHash": "0x7b10291217dfc5a93da46536cfee03965f18d3898effead0a3e61a7d5bfe3935",
+      "run": 1
+    },
+    {
+      "label": "expand verifier row 3",
+      "txHash": "0x040014a80eb89edf3004f1daf8cf5f21ad1c338a317ea4fd9f2974a4702dfaa1",
+      "run": 1
+    },
+    {
+      "label": "deploy QidMLDSAAdapter",
+      "txHash": "0x611fede4f507c6020e0d7fbd7d5e318f9b96cb7501df25a4df2493da9c2d708e",
+      "run": 1
+    },
+    {
+      "label": "expand carrier row 2",
+      "txHash": "0x52c256ba6714f9ba92d5d2a9189309ad7f35f8d1d0e3ac4c48794e2311197d64",
+      "gasUsed": "4745669",
+      "run": 2
+    },
+    {
+      "label": "expand carrier row 4",
+      "txHash": "0x9a45283d821b16d6456a9346c961c824a9a6ed13886cc8d27bd1f7eb32a9251c",
+      "gasUsed": "4745526",
+      "run": 2
+    },
+    {
+      "label": "expand carrier row 5",
+      "txHash": "0xef67f1f40e810f3cfc5878b8ac5b13445602c8690d48a21efa241b4a9bbaeca2",
+      "gasUsed": "6448377",
+      "run": 2
+    },
+    {
+      "label": "expand recovery row 2",
+      "txHash": "0x1a8ae0fc54e170185cba99b1df0ce5f186c676411da49e62e7d2662eb4805dce",
+      "gasUsed": "4745669",
+      "run": 2
+    },
+    {
+      "label": "expand recovery row 4",
+      "txHash": "0x637da317a8946a00be037c84a94882b67f6c0c6fdb38f14733684442df90747b",
+      "gasUsed": "4745669",
+      "run": 2
+    },
+    {
+      "label": "expand recovery row 5",
+      "txHash": "0x16b9a4020d9e6d81c8557ff6136207b8cc2cca51bac6b922f146d37dfc4b9b95",
+      "gasUsed": "6448234",
+      "run": 2
+    },
+    {
+      "label": "expand verifier row 2",
+      "txHash": "0xe5bba58eecf14bee02895fc56ddd2983a2a3d5a872a8e7a799d47b4009dd851c",
+      "gasUsed": "4745526",
+      "run": 2
+    },
+    {
+      "label": "expand verifier row 4",
+      "txHash": "0x582f707d034db67bc236c3736ceb7473aa43af1cb37af5eb0841cefefbebda9e",
+      "gasUsed": "4745669",
+      "run": 2
+    },
+    {
+      "label": "expand verifier row 5",
+      "txHash": "0x20774facb0a85721c2c2bbbba5d40bc92c38773444cfd1a3db314c45b093f5a1",
+      "gasUsed": "6448234",
+      "run": 2
+    }
+  ],
+  "check": {
+    "validSignature": true,
+    "tamperedSignature": false
+  },
+  "spentTQday": "0.092530 (both runs, from the deployer balance 0.492797689 → 0.400267)",
+  "at": "2026-12-10T19:05:48.444Z"
+}
