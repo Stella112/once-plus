@@ -106,3 +106,13 @@
   `exporterIdentity = keccak256("ONCE-DEMO-EXPORTER")`. Funding targets were lowered from ADR-003 after
   measuring gas (tools/fund/distribute.ts).
 - **Consequence:** The fee payout of the demo shows up as a DEPLOYER balance delta of 0.010000 tUSD8.
+
+## ADR-011: Own multi-frame QR format
+- **Context:** A SignedAuthorization (~1 KB of JSON) is too large for one dependable QR code. No QR-chunking library was verified.
+- **Decision:** Frames are `ONCE:<i>/<n>:<chunk>`, carrying base64url of the canonical JSON. Frame 1 is `ONCE:1/<n>:<sha256>:<chunk>`, with the SHA-256 of the whole base64 payload. The decoder accepts frames in any order and ignores duplicates. It rejects a hash mismatch, a frame-count mismatch and an incomplete set.
+- **Consequence:** Rendering the frames as QR images (T4 UI) needs only a plain QR encoder. A tampered frame is caught before anything is submitted.
+
+## ADR-012: Local test network = anvil fork of Aevum
+- **Context:** sdk:e2e and the API docs need a full flow without spending real tUSD8 or polluting the testnet deployment.
+- **Decision:** `tools/anvil/local.ts` forks Aevum (`--hardfork shanghai`) and deploys fresh contracts with anvil's public dev keys and fixed public test seeds for ML-DSA. It funds tUSD8 by impersonating our own deployer, on the fork only. Broadcasts go to `contracts/broadcast-local` and the record to `deployments/local.json` (both gitignored).
+- **Consequence:** The tests run against the real tUSD8 (FiatTokenV2) and the real ML-DSA verifier. A run takes about 40 s to start.

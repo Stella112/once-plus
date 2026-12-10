@@ -329,7 +329,10 @@ export function createOnce(cfg: OnceConfig) {
       const events = onceSettlementAbi.filter((x) => x.type === "event" && (x.name === "Settled" || x.name === "Released"));
       for (let i = 0; from <= latest && i < (o.maxWindows ?? 500); i++) {
         const to = from + 999n > latest ? latest : from + 999n;
-        const logs = (await pc.getLogs({ address: A.settlement, events: events as never, args: { shipmentId } as never, fromBlock: from, toBlock: to })) as unknown as { transactionHash: Hex }[];
+        // one query per event: viem only applies indexed-arg filters with a single `event`
+        const logs = (
+          await Promise.all(events.map((event) => pc.getLogs({ address: A.settlement, event: event as never, args: { shipmentId } as never, fromBlock: from, toBlock: to })))
+        ).flat() as unknown as { transactionHash: Hex }[];
         if (logs.length) return receipts.fromTx(logs[0].transactionHash);
         from = to + 1n;
       }

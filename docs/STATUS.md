@@ -9,10 +9,32 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 | T0 Verify platform | **GATE PASS** | — |
 | T1 Contracts + attack suite | **GATE PASS** | — |
 | T2 Deploy on Aevum | **GATE PASS** | — |
-| T3 SDK + REST API | next | brief file (SDK namespaces "exactly as in the brief") |
+| T3 SDK + REST API | **GATE PASS** | — |
 | T4–T8 | pending | — |
 
 ## Log
+
+### 2026-12-10: T3 gate: PASS
+Gate: `pnpm -r test && pnpm sdk:e2e`, plus the curl examples in docs/API.md (captured from real servers: live Aevum for reads, an anvil fork for the relayed settle).
+- `@once/sdk` has namespaces documents, identities, obligations, finance, settlement, refunds, receipts, offline, crypto and finality. Every write is offered as `prepareX()` (unsigned tx) and `x()` (viem WalletClient, legacy tx). ML-DSA goes through `PqSigner`.
+- Integration tests compare the SDK's digests (Document, Delivery, Failure, Reroute) and its EIP-3009 nonce with the contracts' own view functions on a fork.
+- The REST API has 7 routes, all validated with zod. Relay and prepare are rate-limited. The server holds RELAYER_PK only.
+- The brief file is still missing; the namespace list in the build prompt was used (approved by the human).
+```
+packages/sdk test:  Test Files  2 passed (2)
+packages/sdk test:       Tests  21 passed (21)
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  4 passed (4)
+[1] registered BLE2E79828 (ECDSA + ML-DSA-65) → Registered
+[2] claim opened; second claim rejected: BadState
+[3] funded by 3 lenders → Financed
+[4] delivery confirmed → Delivered
+[5] importer signed offline; 3 QR frames round-tripped (Signed — awaiting settlement)
+[6] settled by relayer in ONE tx 0x613551378912138798cd761f79c9f6785d9d666e920b8cbd0c3e539dfe72ebd2: Lender=420000 Lender=210000 Lender=105000 FeeReserve=10000 Exporter=255000
+[7] receipt found by log scan and verified; BL control → importer; state Settled
+[8] replay rejected: BadState
+SDK E2E PASS
+```
 
 ### 2026-12-10: T2 gate: PASS
 - `deployments/aevum.json` exists (5 contracts, start block 5332712, commit f4cf4da, see EVIDENCE).

@@ -29,6 +29,10 @@ Solidity toolchain (T1, 2026-12-10): solc **0.8.24**, `evm_version = shanghai` (
 Contracts **v5.0.2** (`git tag --points-at HEAD` → `v5.0.2`, commit dbb6104c; `grep -rlE "Transient|tstore|tload|mcopy"`
 over `contracts/` → no matches). forge-std **v1.17.0** (f3dae6e6).
 
+T3 packages (2026-12-10, `npm view <pkg> version`, pinned exactly): next **16.5.1**, react/react-dom **19.3.1**, zod **4.6.7**,
+server-only **0.0.1**, vitest **5.1.2**, typescript **7.0.2**, @types/react **19.3.3**. `next build` compiles all 7 `/api/v1` routes.
+SDK digests and nonce equal the contracts' own view functions (packages/sdk/test/integration.test.ts on a fork).
+
 ## P1 — Chain — PASS
 
 | Fact | Value | Source |

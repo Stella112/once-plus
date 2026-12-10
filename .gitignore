@@ -12,3 +12,5 @@ data/veil/
 *.log
 contracts/broadcast-local/
 deployments/local.json
+apps/web/next-env.d.ts
+apps/web/*.tsbuildinfo
