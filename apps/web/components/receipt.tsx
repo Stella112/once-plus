@@ -89,7 +89,7 @@ export function ReceiptView({ dep, shipmentId }: { dep: PublicDeployment; shipme
   return (
     <OnceProvider dep={dep}>
       <main className="page">
-        <p><Link href="/">← dashboard</Link></p>
+        <p><Link href="/demo">← dashboard</Link></p>
         <h1>Settlement receipt</h1>
         <p className="muted"><code>{shipmentId}</code></p>
         <Inner shipmentId={shipmentId} />

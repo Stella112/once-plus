@@ -29,3 +29,10 @@ export function attackRuns(): { deliveredShipment?: { bl: string; id: string }; 
   const f = path.join(dir(), "attacks.json");
   return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
 }
+
+export type EvidenceStep = { step: number; action: string; status: string; gasUsed: number; txHash: string };
+/** docs/EVIDENCE.json: the v3 demo run, machine-readable (read by /replay and the benchmark). */
+export function demoEvidence(): { recordedAt: string; shipment: { bl: string; id: string }; steps: EvidenceStep[]; settlementDeltas: Record<string, string> } | null {
+  const f = path.join(server().repoRoot, "docs", "EVIDENCE.json");
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
+}

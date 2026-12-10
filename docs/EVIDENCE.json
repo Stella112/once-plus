@@ -1,0 +1,208 @@
+{
+  "schema": "once.evidence.v1",
+  "network": "aevum",
+  "chainId": 44005,
+  "recordedAt": "2026-12-10T17:55:44.563Z",
+  "settlement": "0x52ba73773185ee808a5d2a33d5861022bee7e826",
+  "shipment": {
+    "bl": "BL4471",
+    "id": "0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b"
+  },
+  "remedi": {
+    "bl": "BL4472",
+    "id": "0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "action": "registerDocument BL4471 (ECDSA + ML-DSA-65, Veil ciphertextHash)",
+      "status": "success",
+      "gasUsed": 4063527,
+      "txHash": "0x56f79471f029fab72a2ef2ee8bb9d25feebd1b491182613b20471366c28be1d4"
+    },
+    {
+      "step": 2,
+      "action": "openClaim target 0.70 repay 0.735 expiry 30 min max 10",
+      "status": "success",
+      "gasUsed": 139616,
+      "txHash": "0xdd1b5b9aeb7ec90bc5cad784f74047b2da36b07867e97f97314b286b8f52a603"
+    },
+    {
+      "step": 2,
+      "action": "lender A approve 0.4",
+      "status": "success",
+      "gasUsed": 55580,
+      "txHash": "0xcb2f48c2cface69ff2ff7b19912d6aae1bb2c06ea609cfb73b81344f8273715a"
+    },
+    {
+      "step": 2,
+      "action": "lender A contribute 0.4 + ML-DSA terms hash",
+      "status": "success",
+      "gasUsed": 197058,
+      "txHash": "0x491d7aa2e0f8cbe1756cc8cba52575ee5997533c36a1c695ec73ea6102407ca0"
+    },
+    {
+      "step": 2,
+      "action": "lender B approve 0.2",
+      "status": "success",
+      "gasUsed": 55580,
+      "txHash": "0x09abacb7d381fdbfc15d8aa55b2c8481f8f39315cc17eda351d1d565ee20d709"
+    },
+    {
+      "step": 2,
+      "action": "lender B contribute 0.2 + ML-DSA terms hash",
+      "status": "success",
+      "gasUsed": 145746,
+      "txHash": "0x18aabb9f819271262c60c3edf147dc918d39ab78df8d3c029b61a769e83736d5"
+    },
+    {
+      "step": 2,
+      "action": "lender C approve 0.1",
+      "status": "success",
+      "gasUsed": 55580,
+      "txHash": "0x1bf7a73bba00916722d0143fd5f987cba0b270bd5292e92d1f2b9fc51d7a01c1"
+    },
+    {
+      "step": 2,
+      "action": "lender C contribute 0.1 + ML-DSA terms hash",
+      "status": "success",
+      "gasUsed": 191369,
+      "txHash": "0x140d337604b7bf92f32e86ab90f1854284050709b70e0a23473b3d1a56bebfa4"
+    },
+    {
+      "step": 3,
+      "action": "registerDocument BL4471 with altered vessel (second claim on the same BL) (expected revert: OK)",
+      "status": "reverted",
+      "gasUsed": 116457,
+      "txHash": "0xd63a33311c13060271074be9943d87e51cc4f675762e34e11da4fc3d2cedfa18"
+    },
+    {
+      "step": 3,
+      "action": "openClaim again on the same shipment (expected revert: OK)",
+      "status": "reverted",
+      "gasUsed": 42652,
+      "txHash": "0x178844a649be26791a8cbc2cf3ab9917df27e8720cb919cc6c975bcafad31daa"
+    },
+    {
+      "step": 4,
+      "action": "requestReroute (recovery ML-DSA-65) → payouts frozen",
+      "status": "success",
+      "gasUsed": 3851231,
+      "txHash": "0xa7f30fc3a77c3a9833fea0300f0e5193196a3b4a4bcbf6c751fd3aa67d5471fd"
+    },
+    {
+      "step": 4,
+      "action": "approveReroute (independent approver)",
+      "status": "success",
+      "gasUsed": 30763,
+      "txHash": "0x1f071eeaff7bd76123f8cf1cb32de85d406fabde00bfe35c47f61316d6494523"
+    },
+    {
+      "step": 4,
+      "action": "executeReroute (after 60 s delay)",
+      "status": "success",
+      "gasUsed": 35541,
+      "txHash": "0xa7c187ba71f5cd0d968dc29f043253cc39553166c3c6afeaf24d2abaeaa6289b"
+    },
+    {
+      "step": 5,
+      "action": "confirmDelivery (carrier EIP-712)",
+      "status": "success",
+      "gasUsed": 66205,
+      "txHash": "0x355b41a4f4c0220f545fab82219479100c90f47a01c07bff26a597acbccf5e78"
+    },
+    {
+      "step": 6,
+      "action": "settle (importer EIP-3009 auth, relayed) → 5 payouts + BL control",
+      "status": "success",
+      "gasUsed": 280322,
+      "txHash": "0x06708e93afdedf01c2fc798f715082620262fa2513d37620f8ad3ad5dab69ffa"
+    },
+    {
+      "step": 7,
+      "action": "registerDocument BL4472 (0.20, unfinanced)",
+      "status": "success",
+      "gasUsed": 4063258,
+      "txHash": "0xa53a7e36c001e7abfc5c597619967e144cada379cca40c4f92c5c5f18f34bdad"
+    },
+    {
+      "step": 7,
+      "action": "deposit 0.20 escrow (importer auth, relayed)",
+      "status": "success",
+      "gasUsed": 157225,
+      "txHash": "0x5753bc4c8e2886b090a0b4097b5cdf6d46fd7cdb137aa8fff4b87c997d0e4b70"
+    },
+    {
+      "step": 7,
+      "action": "refund (verifier ML-DSA-65 failure attestation)",
+      "status": "success",
+      "gasUsed": 3875963,
+      "txHash": "0x1068d022d122c1dbf73c5e866ca886ed7d52031f90588d7a8ba1398d9e4b9e7b"
+    }
+  ],
+  "settlementDeltas": {
+    "lenderA": "0.42",
+    "lenderB": "0.21",
+    "lenderC": "0.105",
+    "feeReserve": "0.01",
+    "exporterNew": "0.255",
+    "importer": "-1"
+  },
+  "importerTQdayAtSettle": "0",
+  "blControllerAfter": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+  "attacks": {
+    "at": "2026-12-10T20:37:09.015Z",
+    "results": [
+      {
+        "id": "second-claim",
+        "title": "Second financing claim on a shipment that already has one",
+        "errorName": "BadState",
+        "txHash": "0xfe7b4b4a1f27467e08c7a2062d07588b34580c35a2a27844cdc6d788ec1bf57b",
+        "status": "reverted",
+        "gasUsed": "42652",
+        "block": "5362900",
+        "blocked": true
+      },
+      {
+        "id": "altered-document",
+        "title": "Same BL number with an altered vessel (carrier-signed)",
+        "errorName": "ShipmentExists",
+        "txHash": "0x994869aa3996a1c6c24b08d176d4b1603af06a1689e79dfba35c7f7e2886f4e5",
+        "status": "reverted",
+        "gasUsed": "116613",
+        "block": "5362987",
+        "blocked": true
+      },
+      {
+        "id": "forged-carrier",
+        "title": "Document signed by a key that is not the carrier's",
+        "errorName": "BadEcdsaSignature",
+        "txHash": "0x1e09f1121715382ad04e1e5e8b3c2159fafe6b8256661a1f7548fdff483cbd7d",
+        "status": "reverted",
+        "gasUsed": "127502",
+        "block": "5363048",
+        "blocked": true
+      },
+      {
+        "id": "early-reroute",
+        "title": "Execute a payout reroute with no approved, matured request",
+        "errorName": "NoPendingReroute",
+        "txHash": "0x5d99fa9e772be377d7d42b6a5d07bb4119659b1f679a1c77c61a5a5abb3c9d39",
+        "status": "reverted",
+        "gasUsed": "24132",
+        "block": "5363120",
+        "blocked": true
+      },
+      {
+        "id": "wrong-importer",
+        "title": "Settlement authorized by someone other than the named importer",
+        "errorName": "tUSD8: FiatTokenV2: invalid signature",
+        "txHash": "0x25441d1ebede03c2a3f812d863d521cfe964941c53d05f2f07cf6b54f9187867",
+        "status": "reverted",
+        "gasUsed": "105599",
+        "block": "5363170",
+        "blocked": true
+      }
+    ]
+  }
+}

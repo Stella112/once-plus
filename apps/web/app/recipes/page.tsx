@@ -11,7 +11,7 @@ export default async function Recipes() {
   return (
     <main className="wrap" style={{ padding: 24 }}>
       <h1>Recipes</h1>
-      <p>One engine, five recipes. Trade finance and refunds run in the <a href="/">dashboard</a>; metered payments, shared purchasing and milestone payments run on their own small contracts that reuse the same payment identity, fee reserve, one-signature authorization, Waterfall and verify route.</p>
+      <p>One engine, five recipes. Trade finance and refunds run in the <a href="/demo">dashboard</a>; metered payments, shared purchasing and milestone payments run on their own small contracts that reuse the same payment identity, fee reserve, one-signature authorization, Waterfall and verify route.</p>
       {!r ? <p data-testid="recipes-missing">No recipe runs recorded for this network yet.</p> : r.runs.map((x, i) => (
         <section key={x.id} className="panel wide" data-testid={`recipe-${x.recipe}`}>
           <h2>{x.title}</h2>
@@ -21,6 +21,6 @@ export default async function Recipes() {
           <ul>{x.steps.map((s, j) => <li key={j}>{s.action}: <a href={`${E}/tx/${s.hash}`} target="_blank" rel="noreferrer"><code>{s.hash.slice(0, 10)}…</code></a> ({s.status})</li>)}</ul>
           {x.note && <p className="muted">{x.note}</p>}
         </section>))}
-      <p><a href="/">← dashboard</a></p>
+      <p><a href="/demo">← dashboard</a></p>
     </main>);
 }

@@ -80,7 +80,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("  pageerror:", e.message));
-  await page.goto(base);
+  await page.goto(`${base}/demo`);
   await waitText(page.getByTestId("panel-importer"), "Carrier keys: cached");
   await waitText(page.getByTestId("state"), "not registered");
 
@@ -172,7 +172,7 @@ try {
   await shot(page, "receipt");
 
   step("7 BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification → importer refunded");
-  await page.goto(base);
+  await page.goto(`${base}/demo`);
   await page.getByTestId("bl-input").fill("BL-4472");
   await waitText(page.getByTestId("state"), "not registered");
   await act(page, "carrier-sign", "Carrier signed document");

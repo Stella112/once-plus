@@ -17,6 +17,6 @@ export default function Proof() {
           <tbody>{runs.map((r, i) => (
             <tr key={i} data-testid="proof-row"><td>{i + 1}</td><td><a href={`/verify/${r.shipmentId}`}><code>{r.shipmentId.slice(0, 10)}…</code></a></td><td><L h={r.claim} /></td><td><L h={r.duplicate} /></td><td><L h={r.settle} /></td><td>{r.block}</td><td>{r.payerGasBefore} / {r.payerGasAfter}</td><td>{r.result}</td></tr>
           ))}</tbody></table>)}
-      <p><a href="/">← dashboard</a></p>
+      <p><a href="/demo">← dashboard</a></p>
     </main>);
 }
