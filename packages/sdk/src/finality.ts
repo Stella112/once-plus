@@ -25,8 +25,7 @@ export async function finalityStatus(client: PublicClient, txHash: Hex) {
     req({ method: "zkevm_verifiedBatchNumber", params: [] }).then(big),
   ]);
   return {
-    status: mapFinality({ mined: true, batch, virtualBatch: virtualBatch ?? 0n, verifiedBatch: verifiedBatch ?? 0n }),
-    get label() { return FINALITY_LABELS[this.status]; },
+    ...((st) => ({ status: st, label: FINALITY_LABELS[st] }))(mapFinality({ mined: true, batch, virtualBatch: virtualBatch ?? 0n, verifiedBatch: verifiedBatch ?? 0n })),
     blockNumber: receipt.blockNumber,
     batch,
     virtualBatch,

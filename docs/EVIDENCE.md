@@ -18,7 +18,9 @@
 | 0.03 tQDAY → ROUTE_APPROVER | [0xc5d37037…](https://explorer-test.qday.info/tx/0xc5d37037285f41f39ede92a2515acd50c5d297ede9cf7bf03483491d0eb7cf0f) |
 | 0.10 tQDAY → RELAYER | [0x204c3035…](https://explorer-test.qday.info/tx/0x204c3035cc16b520f48575b0b6b1c9e7e85aeddc9e64d3221aeb73c6c2febfdd) |
 
-## Deployment (2026-12-10, `pnpm deploy:aevum`, commit f4cf4da, gas price 1 gwei, all receipts status=1)
+> The v1 sections below are the first deployment. The current deployment (v2: lender terms hash, `cancel`) and its demo run in the product description's order are at the end of this file. v1 addresses: deployments/aevum-v1.json.
+
+## v1 (superseded) — Deployment (2026-12-10, `pnpm deploy:aevum`, commit f4cf4da, gas price 1 gwei, all receipts status=1)
 
 | Contract | Address | Block |
 |---|---|---|
@@ -41,7 +43,7 @@
 
 Total deploy gas: 8,955,594 (0.00896 tQDAY at 1 gwei). Post-deploy checks (cast): `registry.finance()/settlement()` = deployed modules; `getCarrier(keccak("ONCE-DEMO-CARRIER"))` = (carrier signer, active, pkHash 0xea64f365…); `identity.payoutOf(keccak("ONCE-DEMO-EXPORTER"))` = exporter 0x55bB…2c73; code present at all 5 addresses.
 
-## Demo run (2026-12-10T03:31:32.518Z, `pnpm demo:aevum`)
+## v1 (superseded) — Demo run (2026-12-10T03:31:32.518Z, `pnpm demo:aevum`)
 
 Shipment BL4471 `0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b` · Remedi BL4472 `0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321`
 
@@ -73,7 +75,7 @@ Independent check of the settle receipt (`cast receipt 0x2ac0513e… --json`, de
 idx 0 LENDER_A 0.42 (Lender) · idx 1 LENDER_B 0.21 (Lender) · idx 2 LENDER_C 0.105 (Lender) · idx 3 DEPLOYER/fee reserve 0.01 (FeeReserve) · idx 4 EXPORTER 0.255 (Exporter).
 Step 3 receipt status: `false` (mined, reverted, 42,651 gas: `BadState(FinancingOpen)` path; rehearsed on a Shanghai anvil fork first).
 
-## Source verification (Blockscout, `forge verify-contract --verifier blockscout`, 2026-12-10)
+## v1 (superseded) — Source verification (Blockscout, 2026-12-10)
 
 All five contracts: **Pass - Verified** — OnceRegistry, EthActMLDSA65Adapter, PaymentIdentity, OnceFinance, OnceSettlement.
 
@@ -91,3 +93,44 @@ All five contracts: **Pass - Verified** — OnceRegistry, EthActMLDSA65Adapter, 
 ## ERC-8004 registration (2026-12-10T08:15:12.108Z)
 
 Agent "ONCE settlement agent" registered in the ERC-8004 Identity Registry `0xF45E7f39Caba1d2055f613970575a7e7069636Be`: tx `0x2245a2fd366fb64b5e6ef25219efd097543e85360c8e2fbb85e890a34ba4abb0` (status success, gas 500272), agentId **1871**, ownerOf → `0x98bFeF1197609986F565bEC63c649017826812AD` (DEPLOYER). Card (data: URI): `0x7b226e616d65223a…`.
+
+## v2 — Demo run in the product description's order (2026-12-10T08:49:59.918Z, `pnpm demo:aevum`)
+
+Shipment BL4471 `0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b` · Remedi BL4472 `0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321`
+
+| Step | Action | Status | Gas | Tx |
+|---|---|---|---|---|
+| 1 | registerDocument BL4471 (ECDSA + ML-DSA-65, Veil ciphertextHash) | success | 4,062,348 | [0xc42d4f39…](https://explorer-test.qday.info/tx/0xc42d4f395b55187562f7978cf8609303d777d621e663a29dfb3e80e95670cf37) |
+| 2 | openClaim target 0.70 repay 0.735 expiry 30 min max 10 | success | 139,616 | [0x6b393d56…](https://explorer-test.qday.info/tx/0x6b393d569c3a40b63ee5250718fc5c70117275ea87570d26f0dc3c87ca2f9759) |
+| 2 | lender A approve 0.4 | success | 55,580 | [0x584f4e03…](https://explorer-test.qday.info/tx/0x584f4e03d2078da672b3e4e221a84fb03747cfdd877a0f3544d1bc4ff2fb40b0) |
+| 2 | lender A contribute 0.4 + ML-DSA terms hash | success | 197,046 | [0x15e923ba…](https://explorer-test.qday.info/tx/0x15e923ba1f5130657962dc1efdbd6b91cadf06bc5a0f7d3e33668a005635d44f) |
+| 2 | lender B approve 0.2 | success | 55,580 | [0xec257d1f…](https://explorer-test.qday.info/tx/0xec257d1fdd3ccd575cf39ac678dbe9a6d8371f52461844b3ead333a88dcacbf0) |
+| 2 | lender B contribute 0.2 + ML-DSA terms hash | success | 145,746 | [0xde346629…](https://explorer-test.qday.info/tx/0xde3466296b77340b2ac1df2f28abf8510ca124fd73d92d47368ec6482fec56eb) |
+| 2 | lender C approve 0.1 | success | 55,580 | [0x69b0c5f0…](https://explorer-test.qday.info/tx/0x69b0c5f0de796db3dd42590c7ea763c336319d68b87282f77c7dbbc943f37f48) |
+| 2 | lender C contribute 0.1 + ML-DSA terms hash | success | 191,369 | [0xbb18e374…](https://explorer-test.qday.info/tx/0xbb18e37412828adb80a91df7cc61a54244d93241da9df534d7f12116bb940765) |
+| 3 | registerDocument BL4471 with altered vessel (second claim on the same BL) (expected revert: OK) | reverted | 116,613 | [0x5f84da9a…](https://explorer-test.qday.info/tx/0x5f84da9a034a8b2ef8f60a269aab1c48a5db9e2cf87abc8c44360e64e3d9cd38) |
+| 3 | openClaim again on the same shipment (expected revert: OK) | reverted | 42,652 | [0x53825cb8…](https://explorer-test.qday.info/tx/0x53825cb80e9baca179320f28aec2383c75ebb043355131a6c2f3bf1861ae64ee) |
+| 4 | requestReroute (recovery ML-DSA-65) → payouts frozen | success | 3,852,158 | [0xaa0f9a03…](https://explorer-test.qday.info/tx/0xaa0f9a037ebdef1102ec88bfdaf453e618ba03fa5d9df2184c0dad7ea9ac601b) |
+| 4 | approveReroute (independent approver) | success | 30,763 | [0x2502cc64…](https://explorer-test.qday.info/tx/0x2502cc6443710c2c9222d6ffc240578b06beeeaae4e616587e7dfff506e5a6f3) |
+| 4 | executeReroute (after 60 s delay) | success | 35,541 | [0xf13f85e3…](https://explorer-test.qday.info/tx/0xf13f85e3fde99ca97f59423a39a5d60f65637b94410fab92527cb35c8c579650) |
+| 5 | confirmDelivery (carrier EIP-712) | success | 66,205 | [0x14291665…](https://explorer-test.qday.info/tx/0x14291665233593293cf8b386e0dc5cd0acd5574baff6ab70fbaf647b5476ae02) |
+| 6 | settle (importer EIP-3009 auth, relayed) → 5 payouts + BL control | success | 297,466 | [0x4388983b…](https://explorer-test.qday.info/tx/0x4388983bc707a9100eb6dc56f1f2e0bda76eaf4ca3ea693d96e353b03ba36529) |
+| 7 | registerDocument BL4472 (0.20, unfinanced) | success | 4,063,073 | [0x2d7b67df…](https://explorer-test.qday.info/tx/0x2d7b67dfde29c6ffc5cd72ae8e170337ac7a7c39609b9ab568d97c3c04b21cac) |
+| 7 | deposit 0.20 escrow (importer auth, relayed) | success | 157,193 | [0x68dc0cd1…](https://explorer-test.qday.info/tx/0x68dc0cd1c15de86eac94cb46c452f4b63ed5eff30695ebecd76e2f34c7545718) |
+| 7 | refund (verifier ML-DSA-65 failure attestation) | success | 3,877,237 | [0x32a34442…](https://explorer-test.qday.info/tx/0x32a34442f994e7d79508b61d9ad4cde208c84a6ae4368244cf6541e2ebdc55f0) |
+
+Settlement balance deltas (tUSD8, read on-chain before/after step 6): lenderA 0.42 · lenderB 0.21 · lenderC 0.105 · feeReserve 0.01 · exporterNew 0.255 · importer -1. BL controller after settlement: 0x1AD4e5a6831F5729119A50A57846664b39B36Ea4 (importer). **Five payouts match 0.420 / 0.210 / 0.105 / 0.010 / 0.255, the exporter's share to its new wallet.**
+
+Advance to the exporter when the target was met: 0.7 tUSD8. Lender terms: ML-DSA-65 signed, hashes on-chain (docs/evidence/demo-run.json). Veil envelope: docs/evidence/veil-BL4471.json (ciphertextHash 0x1bcb5e3fea51ad135a5422e97eaa1967ac1d5570b81923ce41cc93814ca3678b). Remedi refund to importer: 0.2 tUSD8. Payout after Reroute (before settlement): 0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a (EXPORTER_NEW ✓).
+
+## v2 — Deployment (2026-12-10, `pnpm deploy:aevum`, start block 5342140)
+
+| Contract | Address | Blockscout |
+|---|---|---|
+| EthActMLDSA65Adapter | [0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077](https://explorer-test.qday.info/address/0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077) | Pass - Verified |
+| PaymentIdentity | [0xffd511d78868d7b0b34d06eb7ed511b804dc7abd](https://explorer-test.qday.info/address/0xffd511d78868d7b0b34d06eb7ed511b804dc7abd) | Pass - Verified |
+| OnceRegistry | [0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97](https://explorer-test.qday.info/address/0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97) | Pass - Verified |
+| OnceFinance | [0xb0907fe0969e2569366d54ef90b547367d39a790](https://explorer-test.qday.info/address/0xb0907fe0969e2569366d54ef90b547367d39a790) | Pass - Verified |
+| OnceSettlement | [0xbea30afc4189fd8fb7cef056966ccb09cc571272](https://explorer-test.qday.info/address/0xbea30afc4189fd8fb7cef056966ccb09cc571272) | Pass - Verified |
+
+Deploy txs: create EthActMLDSA65Adapter [0x0eda2410…](https://explorer-test.qday.info/tx/0x0eda24108edc22f090ec6166ac50e0e0f014d6610c3c0e3459d6db0ae0a24ea9) · create PaymentIdentity [0xbeae05f8…](https://explorer-test.qday.info/tx/0xbeae05f8bd14f6ad3e7f59f55bdb87b0d2cdfcb835833fd5c68436fc42f7dd17) · create OnceRegistry [0x01c09ce2…](https://explorer-test.qday.info/tx/0x01c09ce296ce98d6813ee1177edc8581ab7eaf01bfce8fb50465b39f02177b93) · create OnceFinance [0xb937cd56…](https://explorer-test.qday.info/tx/0xb937cd564e29edb37b590c04b5a50f21f05802758059824f7dd2547b7033e5ba) · create OnceSettlement [0xb9ec5593…](https://explorer-test.qday.info/tx/0xb9ec55938c2cb241a062fd12eda91f6421cffca3ce92ce5f0695adb0cb19fe4f) · setModules(address,address) [0xecdfe543…](https://explorer-test.qday.info/tx/0xecdfe543147a1f87a9c955113d52df500d0fd16555a0cfd8de9247f48d728cc4) · addCarrier(bytes32,address,bytes32) [0x22bcbb5b…](https://explorer-test.qday.info/tx/0x22bcbb5b38631c9f15bb005c6b6295da39a853850493da4649610cf33eff9873) · register(bytes32,address,bytes32,address) [0xefd3480f…](https://explorer-test.qday.info/tx/0xefd3480f24a69614f9ba412e7f892da0ebd9976c70752874c3b167f15f052548)

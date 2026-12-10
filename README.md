@@ -38,28 +38,27 @@ All five are source-verified on Blockscout.
 
 | Contract | Address |
 |---|---|
-| OnceRegistry | [0xe921ad688e8f4d2c2f3ee10cf2da351008b95f98](https://explorer-test.qday.info/address/0xe921ad688e8f4d2c2f3ee10cf2da351008b95f98) |
-| PaymentIdentity | [0x615feca5e46bb89a8114cebded62781855fa8d75](https://explorer-test.qday.info/address/0x615feca5e46bb89a8114cebded62781855fa8d75) |
-| OnceFinance | [0xc537c35cddc294de39bc3b6b6735ce3fe9283caf](https://explorer-test.qday.info/address/0xc537c35cddc294de39bc3b6b6735ce3fe9283caf) |
-| OnceSettlement | [0x0e20a04802ac989e5a49cdbed0098126fd6a90ed](https://explorer-test.qday.info/address/0x0e20a04802ac989e5a49cdbed0098126fd6a90ed) |
-| EthActMLDSA65Adapter | [0xfc1cdc0a9108b514f676a86aaafcbcb4c806de9f](https://explorer-test.qday.info/address/0xfc1cdc0a9108b514f676a86aaafcbcb4c806de9f) |
+| OnceRegistry | [0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97](https://explorer-test.qday.info/address/0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97) |
+| PaymentIdentity | [0xffd511d78868d7b0b34d06eb7ed511b804dc7abd](https://explorer-test.qday.info/address/0xffd511d78868d7b0b34d06eb7ed511b804dc7abd) |
+| OnceFinance | [0xb0907fe0969e2569366d54ef90b547367d39a790](https://explorer-test.qday.info/address/0xb0907fe0969e2569366d54ef90b547367d39a790) |
+| OnceSettlement | [0xbea30afc4189fd8fb7cef056966ccb09cc571272](https://explorer-test.qday.info/address/0xbea30afc4189fd8fb7cef056966ccb09cc571272) |
+| EthActMLDSA65Adapter | [0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077](https://explorer-test.qday.info/address/0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077) |
 
 Token: tUSD8 [0x456569838f1d43009A91ebA4263147Afd7233483](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483). The ONCE agent is registered in the ERC-8004 Identity Registry as agent **1871** ([tx](https://explorer-test.qday.info/tx/0x2245a2fd366fb64b5e6ef25219efd097543e85360c8e2fbb85e890a34ba4abb0)).
 
 ## Demo flow on Aevum (real transactions)
 
-Shipment BL4471, cocoa, 1.000000 tUSD8. Full table with gas: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+Shipment BL-4471, cocoa, 1.000 tUSD8, run in the same order as the product description's demo flow. Full table with gas: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 | Step | What happens | Tx |
 |---|---|---|
-| 1 | Carrier registers the BL (ECDSA + ML-DSA-65) | [0x69def092…](https://explorer-test.qday.info/tx/0x69def0929fb6fe67f225d68d0933e3794e6c22596f47742d6c2c1124ff8c53ab) |
-| 2 | Exporter opens the financing claim: target 0.70, repay 0.735 | [0x9431781f…](https://explorer-test.qday.info/tx/0x9431781f94e8901f77438a8315aacced3da92d3a3f4cb67bbcc6eb130f8c5e6d) |
-| 3 | Second claim on the same BL — **reverts** | [0xef87aeb4…](https://explorer-test.qday.info/tx/0xef87aeb484991cff3fffb237bb09c81039cd796ff570658a06f374d527a76203) |
-| 4 | Lenders A/B/C contribute 0.4 / 0.2 / 0.1 | [0x60d5930d…](https://explorer-test.qday.info/tx/0x60d5930d7c7a46d0a2dacced006ea0aaf65812cb4b353764aca3c1d41d836936) [0xed566c33…](https://explorer-test.qday.info/tx/0xed566c338fe45e52b65a40b906211f4d65bcad94449c1c841c208fa1194169ba) [0x287dcb3d…](https://explorer-test.qday.info/tx/0x287dcb3d66eeb44d3e6f4b1f5f207ecbd7215a2fa887c3c4251ecae6f95e4a3c) |
-| 5 | Carrier confirms delivery | [0x3c252029…](https://explorer-test.qday.info/tx/0x3c252029d7a1301471cf8c490745b5021516ea76692564ae512b8271ee068027) |
-| 6 | Importer's signed authorization, relayed: **five payouts in one tx** — 0.42 / 0.21 / 0.105 / 0.01 / 0.255 | [0x2ac0513e…](https://explorer-test.qday.info/tx/0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1) |
-| 7 | BL4472: escrow 0.20, verifier's ML-DSA failure attestation → refund | [0xd88d005f…](https://explorer-test.qday.info/tx/0xd88d005f8f613a44d2e864c603bbe0c8c99c922c61cdaa45ee027bd8062d2cd3) |
-| 8 | Reroute signed with the ML-DSA recovery key, approved, executed after 60 s | [0x9e3543f6…](https://explorer-test.qday.info/tx/0x9e3543f64abd117e35057e33d820982a23f8180c6ff99f965da9dd0a5c2d4ae6) |
+| 1 | Carrier signs BL-4471 (ECDSA + ML-DSA-65); Veil encrypts the contents; registered with the ciphertext hash | [0xc42d4f39…](https://explorer-test.qday.info/tx/0xc42d4f395b55187562f7978cf8609303d777d621e663a29dfb3e80e95670cf37) |
+| 2 | Exporter opens the claim (target 0.70, repay 0.735); lenders A/B/C sign their terms with ML-DSA-65 and fund 0.40 / 0.20 / 0.10; the target is met and the 0.70 advance goes to the exporter | [0x6b393d56…](https://explorer-test.qday.info/tx/0x6b393d569c3a40b63ee5250718fc5c70117275ea87570d26f0dc3c87ca2f9759) [0x15e923ba…](https://explorer-test.qday.info/tx/0x15e923ba1f5130657962dc1efdbd6b91cadf06bc5a0f7d3e33668a005635d44f) [0xde346629…](https://explorer-test.qday.info/tx/0xde3466296b77340b2ac1df2f28abf8510ca124fd73d92d47368ec6482fec56eb) [0xbb18e374…](https://explorer-test.qday.info/tx/0xbb18e37412828adb80a91df7cc61a54244d93241da9df534d7f12116bb940765) |
+| 3 | A second claim using the same BL number with an altered vessel — **reverts on-chain**; a second openClaim — **reverts** | [0x5f84da9a…](https://explorer-test.qday.info/tx/0x5f84da9a034a8b2ef8f60a269aab1c48a5db9e2cf87abc8c44360e64e3d9cd38) [0x53825cb8…](https://explorer-test.qday.info/tx/0x53825cb80e9baca179320f28aec2383c75ebb043355131a6c2f3bf1861ae64ee) |
+| 4 | Exporter's lost wallet replaced through Reroute: the recovery authority signs (ML-DSA-65), the approver approves, the 60 s delay passes | [0xaa0f9a03…](https://explorer-test.qday.info/tx/0xaa0f9a037ebdef1102ec88bfdaf453e618ba03fa5d9df2184c0dad7ea9ac601b) [0x2502cc64…](https://explorer-test.qday.info/tx/0x2502cc6443710c2c9222d6ffc240578b06beeeaae4e616587e7dfff506e5a6f3) [0xf13f85e3…](https://explorer-test.qday.info/tx/0xf13f85e3fde99ca97f59423a39a5d60f65637b94410fab92527cb35c8c579650) |
+| 5 | Carrier confirms delivery; the importer signs the payment offline → "Signed — awaiting settlement" | [0x14291665…](https://explorer-test.qday.info/tx/0x14291665233593293cf8b386e0dc5cd0acd5574baff6ab70fbaf647b5476ae02) |
+| 6 | Relayed: **one transaction, five payouts** — 0.420 / 0.210 / 0.105 / 0.010 / 0.255 (to the exporter's new wallet) — and BL control moves to the importer | [0x4388983b…](https://explorer-test.qday.info/tx/0x4388983bc707a9100eb6dc56f1f2e0bda76eaf4ca3ea693d96e353b03ba36529) |
+| 7 | BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification (verifier ML-DSA-65) → importer refunded | [0x2d7b67df…](https://explorer-test.qday.info/tx/0x2d7b67dfde29c6ffc5cd72ae8e170337ac7a7c39609b9ab568d97c3c04b21cac) [0x68dc0cd1…](https://explorer-test.qday.info/tx/0x68dc0cd1c15de86eac94cb46c452f4b63ed5eff30695ebecd76e2f34c7545718) [0x32a34442…](https://explorer-test.qday.info/tx/0x32a34442f994e7d79508b61d9ad4cde208c84a6ae4368244cf6541e2ebdc55f0) |
 
 Screenshots of the dashboard: [docs/screens](docs/screens).
 
@@ -96,9 +95,11 @@ Lender 0x3fA6A52Ebe94420Ac259FeEb74eb812aA8E321a4 420000n
 Lender 0xC24a758432828BE78637CDa8bA36e8B4379541Ad 210000n
 Lender 0xD0a8dd7176f8A7e109b91dc9B5908AE3BF90e6BF 105000n
 FeeReserve 0x98bFeF1197609986F565bEC63c649017826812AD 10000n
-Exporter 0x55bB56C396E4028E0c69A96e73AeDF8f85772c73 255000n
-finality { status: 'Sequenced', blockNumber: 5332984n, batch: 718309n, ... }
+Exporter 0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a 255000n
+finality { status: 'Sequenced', label: 'Sequenced', blockNumber: 5342401n, batch: 719707n, ... }
 ```
+
+The description's own sample (`documents.verify` → `finance.openClaim` → `finance.contribute` → `offline.sign` → `settlement.relay` → five payouts) runs as written in [packages/sdk/test/description.test.ts](packages/sdk/test/description.test.ts).
 
 Full SDK guide: [docs/SDK.md](docs/SDK.md). REST API: [docs/API.md](docs/API.md).
 
@@ -106,11 +107,12 @@ Full SDK guide: [docs/SDK.md](docs/SDK.md). REST API: [docs/API.md](docs/API.md)
 
 ONCE uses **post-quantum signatures on the decisions that matter; ECDSA still carries transactions until QDay Phase 2.**
 
-- **ML-DSA-65, checked on-chain** by Aevum's verifier, for:
+- **ML-DSA-65, checked on-chain** by Aevum's verifier (through the `EthActMLDSA65Adapter`), for:
   - the carrier's signature on the bill of lading;
   - the recovery key that starts a payout reroute;
   - the verifier's failure attestation that triggers a refund.
-- **Receipts are signed with ML-DSA-65 by an attestor** and can be verified offline. A receipt is called *PQ-final* only when the signature is valid **and** Aevum reports the batch as ZK-verified.
+- **Lender financing terms are signed with ML-DSA-65** off-chain; the hash is stored on-chain with each contribution.
+- **Receipts are signed with ML-DSA-65 by an attestor** and can be verified offline. A receipt is called *PQ-final* only when the signature is valid **and** Aevum reports the batch as Abelian ZK-verified.
 - **Veil:** private document fields are encrypted for each party with X25519 + ML-KEM-768 and AES-256-GCM. Only the hash goes on-chain.
 - **Agent mandates and webhooks are signed with ML-DSA-65.**
 
@@ -118,7 +120,7 @@ The BL token is protocol-level document control. It is not legal title to the go
 
 ## Offline statuses
 
-The importer can sign the settlement authorization with no network and pass it over as a QR code. The app shows exactly one of these statuses:
+The importer can sign the settlement authorization with no network and pass it over as an animated multi-frame QR code, a file, or the phone's share sheet (Bluetooth, nearby share). A relay requested offline is queued in the installable web app and sent when the connection returns. The app shows exactly one of these statuses:
 
 | Status | Meaning |
 |---|---|
@@ -129,7 +131,7 @@ The importer can sign the settlement authorization with no network and pass it o
 
 ## Attack suite
 
-25 attacks are in `contracts/test/Attacks.t.sol`, and all pass (each attack is stopped). Run them with `pnpm contracts:test`. Results: [docs/STATUS.md](docs/STATUS.md).
+29 tests in `contracts/test/Attacks.t.sol` cover every attack in the product description, and all pass (each attack is stopped). Run them with `pnpm contracts:test`. Results: [docs/STATUS.md](docs/STATUS.md).
 
 | Attack | Stopped by |
 |---|---|
@@ -154,12 +156,13 @@ The importer can sign the settlement authorization with no network and pass it o
 | Deposit authorization used for another shipment | Nonce binds the shipment |
 | Authorization replay | EIP-3009 nonce |
 | Refund while financed | State machine |
+| Cancellation while a lender claim is open | `cancel` only before any claim |
 | Double settlement | State machine |
 | Underpayment | Exact-amount check |
 | Reentrancy via malicious token | ReentrancyGuard + CEI |
 | Cancelling a financed obligation | No path |
 
-Contract tests: 86 passed, plus 4 fork tests against real tUSD8 and the real ML-DSA verifier. There are also fuzz tests and 5 invariants.
+Contract tests: 90 passed, plus 4 fork tests against real tUSD8 and the real ML-DSA verifier. There are also fuzz tests and 5 invariants.
 
 ## Limitations
 
@@ -167,10 +170,13 @@ Contract tests: 86 passed, plus 4 fork tests against real tUSD8 and the real ML-
 - **No KYC.** Identities are registered by an operator. Nobody is checked.
 - **No legal title.** The BL token is protocol-level document control. It is not a legal document of title.
 - **Duplicate prevention works only inside ONCE.** A bank outside ONCE can still finance the paper bill.
+- **Carrier trust.** ONCE does not check that the cargo exists; it relies on the carrier's signature, as banks do today.
+- **Default is recorded, not recovered.** A defaulted shipment records the lenders' claim; recovery happens off-chain.
 - **Amounts are public.** Only document fields are encrypted (Veil). Payments and payouts can be seen on-chain.
 - **ECDSA still signs transactions.** The post-quantum signatures cover the decisions listed above, not gas payment.
 - **Aevum's proofs are slow.** ZK verification of batches can take hours, so "PQ-final" can lag well behind payment.
 - **AI BL reading is advisory**, and it is off unless `LLM_API_KEY` is set.
+- **Not built:** fiat on and off ramps, KYC, real carrier or bank integrations, partial re-pledging, ERC-8441 stealth payroll, SMS relay and the post-quantum smart account (stretch goals).
 
 ## Setup from zero
 

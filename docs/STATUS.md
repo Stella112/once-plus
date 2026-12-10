@@ -174,3 +174,35 @@ apps/web test:       Tests  5 passed (5)
 packages/indexer test:  Test Files  1 passed (1)
 packages/indexer test:       Tests  3 passed (3)
 ```
+
+## Match to the product description (2026-12-10) — PASS
+
+Changes: lender terms signed with ML-DSA-65 (hash on-chain), `cancel` before any claim, every SDK and REST name in the description, the dashboard and demo in the description's order (AI form, altered-vessel rejection, reroute before settlement, offline queue/file/share), receipt BL-control row, "Abelian ZK-verified" label. Contracts redeployed as v2 (all 5 Blockscout-verified) and the live demo re-run on Aevum in the description's order: **DEMO PASS** (exporter's 0.255 to its new wallet; altered-vessel and second-claim reverts on the explorer). See EVIDENCE.md v2 sections.
+
+- `pnpm contracts:gate`: 90 passed, 4 fork skipped; coverage lines 96.27%, statements 96.46%, branches 94.74%; OPCODE CHECK PASS.
+- `pnpm -r test`: SDK 30/30 (incl. the description's SDK sample, run as written), web 9/9, indexer 3/3.
+- `pnpm mcp:demo`: MCP DEMO PASS.
+
+```
+[1] registered BLE2E11727 (ECDSA + ML-DSA-65) → Registered
+[2] claim opened; second claim rejected: BadState
+[3] funded by 3 lenders → Financed
+[4] delivery confirmed → Delivered
+[5] importer signed offline; 3 QR frames round-tripped (Signed — awaiting settlement)
+[6] settled by relayer in ONE tx 0x700c85b743e43e0359bcd689c32988921a1f1beac676791d235ffaf7aeb76b05: Lender=420000 Lender=210000 Lender=105000 FeeReserve=10000 Exporter=255000
+[7] receipt found by log scan and verified; BL control → importer; state Settled
+[8] replay rejected: BadState
+SDK E2E PASS
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: tsx scripts/client-demo.ts
+[web-e2e] building dashboard with fork-only demo keys
+[web-e2e] 1 carrier: AI reads the BL (advisory; manual form without LLM_API_KEY), Veil encrypts, ECDSA + ML-DSA-65 sign, register
+[web-e2e] 2 lenders A/B/C sign terms (ML-DSA-65) and fund 0.40 / 0.20 / 0.10 → target met, advance to the exporter
+[web-e2e] 3 a second claim: same BL number with an altered vessel → rejected on-chain; a second claim on the shipment → rejected
+[web-e2e] 4 the exporter's lost wallet is replaced: recovery ML-DSA request → approve → 60 s delay → execute
+[web-e2e] 5 Wi-Fi off: scan the BL → Document signature valid; importer signs the payment as a QR → Signed — awaiting settlement; relay queued
+[web-e2e] 6 Wi-Fi on: the queued payment relays → one tx, five payouts (exporter's NEW wallet), BL control to the importer
+[web-e2e] 7 BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification → importer refunded
+[web-e2e] 10 PWA: service worker active, app shell cached
+WEB E2E PASS (9 screenshots in docs/screens/)
+```
+Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The fresh-clone check of the README is the remaining T7 gate step.

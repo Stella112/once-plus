@@ -11,19 +11,33 @@ A runnable, tested example is in [packages/sdk/examples/quickstart.ts](../packag
 
 ## Namespaces
 
-| Namespace | Main calls |
+The names in **bold** are the ones in the product description; the others are the lower-level calls they use.
+
+| Namespace | Functions |
 |---|---|
-| `documents` | `hashContent`, `sign(doc, pqSigner, {wallet})`, `verify` (offline: ECDSA + ML-DSA), `register`, `get`, `shipmentId` |
-| `identities` | register identity, request / approve / execute / cancel a reroute |
-| `obligations` | read the obligation's state and amounts |
-| `finance` | `openClaim`, `contribute`, `withdrawExpired`, claim reads |
-| `settlement` | `confirmDelivery`, `settle`, `deposit`, `nonce` (derives the EIP-3009 nonce bound to the shipment) |
-| `refunds` | `refund` with the verifier's attestation |
-| `receipts` | `fromTx`, `find(shipmentId)`, `verify`, `json`, `digest` |
-| `offline` | `sign` (the importer's authorization), QR frames `encodeFrames` / `FrameDecoder` (`ONCE:i/n:`) |
-| `crypto` | `pqSignerFromSeed`, `mldsaVerify` |
-| `finality` | `status(txHash)` → Sequenced / Virtual / ZkVerified |
-| `explainError` | maps reverts to plain-language messages |
+| `once.documents` | **register**, **sign**, **verify** (offline with pinned keys, or online against the registry; returns `id`), **retrieve**; `amend`, `get`, `hashContent`, `shipmentId`, `carrier`, `controllerOf` |
+| `once.identities` | **register**, **resolve** (where it pays now; null while a reroute is pending), **reroute** (recovery ML-DSA request); `approveReroute`, `executeReroute`, `cancelReroute` |
+| `once.obligations` | **create** (register the carrier-signed BL), **inspect**, **cancel** (only before any claim, exporter only); `openDispute`, `resolveDispute` |
+| `once.finance` | **openClaim** (`"0.70"` or base units; expiry 30 min and 10 lenders by default), **contribute** (`{shipmentId, amount, terms}`: `terms` = the lender's ML-DSA signer, its terms hash goes on-chain), **inspect**, **withdrawExpired**; `signTerms`, `verifyTerms`, `approve` |
+| `once.settlement` | **quote** (waterfall), **authorize** (importer signs EIP-3009, reads version and amount from chain), **settle**, **relay** (via `relayUrl` or any wallet; returns the receipt); `confirmDelivery`, `deposit`, `release`, `nonce` |
+| `once.refunds` | **checkEligibility**, **execute** (with the verifier's attestation, or after the verify deadline); `attestFailure` |
+| `once.receipts` | **retrieve**, **verify** (on-chain re-check + attestor ML-DSA signature), **export** (canonical JSON); `fromTx`, `digest` |
+| `once.offline` | **sign** (no RPC: `{shipmentId, amount: "1.00"}`), **encode** / **decode** (multi-frame QR `ONCE:i/n:`), **relay**; `status` (the four labels) |
+| `once.crypto` | **encrypt** / **decrypt** (Veil: X25519 + ML-KEM-768), **pqSign**, **pqVerify** (ML-DSA-65) |
+| `once.finality` | **status**: `Pending`, `Sequenced`, `Virtual`, `ZkVerified` (label "Abelian ZK-verified") |
+
+## The description's sample, as written
+
+```ts
+const doc = await once.documents.verify(bundle);
+const claim = await once.finance.openClaim({ shipmentId: doc.id, target: "0.70", repayment: "0.735" });
+await once.finance.contribute({ shipmentId: doc.id, amount: "0.40" });
+const auth = await once.offline.sign({ shipmentId: doc.id, amount: "1.00" }); // importer, offline
+const receipt = await once.settlement.relay(auth); // when back online
+console.log(receipt.distributions); // five payouts
+```
+
+This runs (one client per party, three lenders) in [packages/sdk/test/description.test.ts](../packages/sdk/test/description.test.ts) on a fork of Aevum and checks the five payouts and the BL control transfer.
 
 ## Standalone modules
 
@@ -35,4 +49,4 @@ A runnable, tested example is in [packages/sdk/examples/quickstart.ts](../packag
 
 ## Tests
 
-Run `pnpm --filter @once/sdk test`. There are 28 tests: unit tests, an integration test on a fork of Aevum, and Veil/attestation tests.
+Run `pnpm --filter @once/sdk test`. There are 30 tests: unit tests, integration tests on a fork of Aevum (including the description's sample), and Veil/attestation tests.

@@ -1,6 +1,6 @@
 # ONCE REST API — `/api/v1`
 
-Next.js route handlers in `apps/web/app/api/v1`, a thin layer over `@once/sdk`. Every input is validated with zod (400 with `issues` on failure). Amounts are decimal strings of tUSD8 base units (6 decimals). bigint values are returned as strings.
+Next.js route handlers in `apps/web/app/api/v1`, a thin layer over `@once/sdk`. Every input is validated with zod (400 with `issues` on failure). Amounts are tUSD8 base units (6 decimals) as decimal strings; prepare endpoints also accept decimal tUSD8 such as `"0.70"`. bigint values are returned as strings.
 
 **Custody model.** The server holds only `RELAYER_PK`, which pays gas. Write endpoints return **unsigned** transactions (`/prepare/*`), and the caller signs with its own wallet. The one relayed write, `POST /obligations/settle`, carries the importer's own EIP-3009 signature. The contract re-derives the nonce from the obligation (chain, settlement, shipment, version, payer, amount, attempt), so a relayer cannot redirect or alter the payment. It can only pay the gas.
 
@@ -8,11 +8,22 @@ Next.js route handlers in `apps/web/app/api/v1`, a thin layer over `@once/sdk`. 
 |---|---|---|
 | GET | `/health` | network, block, contract addresses, relayer address |
 | GET | `/obligations/:shipmentId` | shipment + claim + contributions + escrow + BL controller + waterfall preview |
+| GET | `/claims/:shipmentId` | the one financing claim, each lender's contribution and recorded ML-DSA terms hash |
 | GET | `/identities/:identityId` | payout, approver, frozen flag, pending Reroute |
 | GET | `/receipts/:shipmentId` | settlement receipt (log scan in ≤1,000-block windows), re-verified on-chain, plus its digest |
-| GET | `/finality/:txHash` | `Pending` / `Sequenced` / `Virtual` / `ZkVerified` from zkEVM batch RPCs |
-| POST | `/prepare/:action` | unsigned tx for `register-document`, `open-claim`, `approve`, `contribute`, `confirm-delivery`, `settle`, `deposit`, `release`, `open-dispute`, `withdraw-expired` (60/min/IP) |
-| POST | `/obligations/settle` | relay a `SignedAuthorization` (from `once.offline.sign` / QR frames); 6/min/IP |
+| GET | `/receipts/:shipmentId/attestation` | the attestor's ML-DSA-65 signature over the receipt, with finality and PQ-final flag |
+| GET | `/finality/:txHash` | `Pending` / `Sequenced` / `Virtual` / `ZkVerified` (shown as "Abelian ZK-verified") |
+| POST | `/identities` | **prepare**: register a payment identity (payout, recovery ML-DSA key hash, approver) |
+| POST | `/obligations` | **prepare**: create an obligation (register the carrier-signed BL, ECDSA + ML-DSA-65) |
+| POST | `/documents/verify` | check a signed BL (ECDSA + ML-DSA-65 against the registered carrier) and whether it is registered |
+| POST | `/obligations/finance` | **prepare**: open the one financing claim (amounts `"0.70"` or base units) |
+| POST | `/obligations/contribute` | **prepare**: contribute, with the lender's ML-DSA terms hash; also returns the `approve` tx |
+| POST | `/identities/reroute` | **prepare**: a Reroute step, `{step: "request" \| "approve" \| "execute" \| "cancel", …}` |
+| POST | `/obligations/refund` | **prepare**: Remedi refund (verifier ML-DSA failure attestation, or none after the verify deadline) |
+| POST | `/obligations/cancel` | **prepare**: cancel an obligation that never had a claim (exporter only) |
+| POST | `/prepare/:action` | generic form of every prepare call (`register-document`, `register-identity`, `open-claim`, `approve`, `contribute`, `confirm-delivery`, `settle`, `deposit`, `release`, `open-dispute`, `withdraw-expired`, `request-reroute`, `approve-reroute`, `execute-reroute`, `cancel-reroute`, `refund`, `cancel`); 60/min/IP |
+| POST | `/obligations/settle` | **relay** a `SignedAuthorization` (from `once.offline.sign` / QR frames / file); 6/min/IP |
+| POST | `/documents/extract` | advisory AI reading of an uploaded BL (only with `LLM_API_KEY`; 501 otherwise) |
 
 Errors from the chain come back as `422 {error, code}` with a plain-language message (`once.explainError`).
 
@@ -22,8 +33,27 @@ Run the server: `cd apps/web && ONCE_NETWORK=aevum npx next start` (read-only wi
 
 Ports: `:3001` = server on **live Aevum testnet** (demo shipment BL4471 from docs/EVIDENCE.md; reads only). `:3002` = server on an **anvil fork of Aevum** staged by `E2E_STAGE=<dir> pnpm sdk:e2e`: a fresh deployment with anvil dev keys, shipment delivered, and the importer's authorization signed off-line and decoded from QR frames. The relayed settle runs there, so no real tUSD8 is spent. Long hex values in responses are shown unabridged.
 
-### Live Aevum (read)
-```console
+### Live Aevum (read, current deployment; demo shipment BL-4471 run in the product description's order)
+
+```
+$ curl -s http://localhost:3001/api/v1/health
+{
+  "ok": true,
+  "network": "aevum",
+  "chainId": 44005,
+  "block": "5342586",
+  "contracts": {
+    "registry": "0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97",
+    "identity": "0xffd511d78868d7b0b34d06eb7ed511b804dc7abd",
+    "finance": "0xb0907fe0969e2569366d54ef90b547367d39a790",
+    "settlement": "0xbea30afc4189fd8fb7cef056966ccb09cc571272",
+    "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483"
+  },
+  "relayer": "0xA487d615505be571A3d4c6BD0C31358c91559326"
+}
+```
+
+```
 $ curl -s http://localhost:3001/api/v1/obligations/0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b
 {
   "shipmentId": "0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b",
@@ -31,12 +61,12 @@ $ curl -s http://localhost:3001/api/v1/obligations/0x311da938e31cc88cf85b00f0e4f
   "shipment": {
     "state": 5,
     "version": 1,
-    "verifyDeadline": "1797478060",
+    "verifyDeadline": "1797497163",
     "importer": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
     "carrierId": "0xfe1cdf99c9b8f742eba45aa2dd1458a5d630c9f5ec53fdd10cf4610dfd8958be",
     "exporterIdentity": "0xe24719245c088943568b7e6716f16c4b57d3a3ffb3cd7d663ff45b5e406b5da5",
-    "documentHash": "0xf104948cee5f46bae17396034f11c29a3ce014e5a2cfded5658df4abbb541bb4",
-    "ciphertextHash": "0x43a672f93a093b0b23b342b9940cfb22e97535f2d132ec511e0a9cc55b5a602e",
+    "documentHash": "0x58293a2d7dfc6fb8cfeb279dd0b6b531921d97bc9137b160383ed806e52cc787",
+    "ciphertextHash": "0x1bcb5e3fea51ad135a5422e97eaa1967ac1d5570b81923ce41cc93814ca3678b",
     "amount": "1000000",
     "stateName": "Settled"
   },
@@ -44,7 +74,7 @@ $ curl -s http://localhost:3001/api/v1/obligations/0x311da938e31cc88cf85b00f0e4f
     "target": "700000",
     "repayment": "735000",
     "raised": "700000",
-    "expiry": "1796875066",
+    "expiry": "1796894184",
     "maxContributors": 10,
     "exists": true,
     "funded": true
@@ -86,7 +116,40 @@ $ curl -s http://localhost:3001/api/v1/obligations/0x311da938e31cc88cf85b00f0e4f
 }
 ```
 
-```console
+```
+$ curl -s http://localhost:3001/api/v1/claims/0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b
+{
+  "shipmentId": "0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b",
+  "claim": {
+    "target": "700000",
+    "repayment": "735000",
+    "raised": "700000",
+    "expiry": "1796894184",
+    "maxContributors": 10,
+    "exists": true,
+    "funded": true
+  },
+  "contributions": [
+    {
+      "lender": "0x3fA6A52Ebe94420Ac259FeEb74eb812aA8E321a4",
+      "amount": "400000",
+      "termsHash": "0x4ad2a86f4eba265d006e43fd3d3e33430e15e7d0916d3097f559d5dc54457f28"
+    },
+    {
+      "lender": "0xC24a758432828BE78637CDa8bA36e8B4379541Ad",
+      "amount": "200000",
+      "termsHash": "0x18f43a50e81885646bd140f746d68d17f216a1b273012fc1a13aed03006c1dda"
+    },
+    {
+      "lender": "0xD0a8dd7176f8A7e109b91dc9B5908AE3BF90e6BF",
+      "amount": "100000",
+      "termsHash": "0x167ec68da8f1d6d7e79e5bdd9f3cacbde22791ed1901a2a12604e04ab2379f08"
+    }
+  ]
+}
+```
+
+```
 $ curl -s http://localhost:3001/api/v1/identities/0xe24719245c088943568b7e6716f16c4b57d3a3ffb3cd7d663ff45b5e406b5da5
 {
   "id": "0xe24719245c088943568b7e6716f16c4b57d3a3ffb3cd7d663ff45b5e406b5da5",
@@ -101,13 +164,13 @@ $ curl -s http://localhost:3001/api/v1/identities/0xe24719245c088943568b7e6716f1
 }
 ```
 
-```console
+```
 $ curl -s http://localhost:3001/api/v1/receipts/0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b
 {
   "receipt": {
     "shipmentId": "0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b",
-    "txHash": "0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1",
-    "blockNumber": "5332984",
+    "txHash": "0x4388983bc707a9100eb6dc56f1f2e0bda76eaf4ca3ea693d96e353b03ba36529",
+    "blockNumber": "5342401",
     "amountIn": "1000000",
     "distributions": [
       {
@@ -136,37 +199,33 @@ $ curl -s http://localhost:3001/api/v1/receipts/0x311da938e31cc88cf85b00f0e4fd9d
       },
       {
         "index": "4",
-        "recipient": "0x55bb56c396e4028e0c69a96e73aedf8f85772c73",
+        "recipient": "0x3c455d2acdb4de047137db1ce41d21d00fc00a7a",
         "amount": "255000",
         "kind": "Exporter"
       }
     ],
     "controlTo": "0x1ad4e5a6831f5729119a50a57846664b39b36ea4"
   },
-  "digest": "0x67c4785e3122495ad9715794dbc5760864edbee779e6cebad94abbab207a5b25",
+  "digest": "0x9aabbfa68b48f1031140208a308b3f67b07127aaed03aae16a1dbee7f83ae06a",
   "verified": true
 }
 ```
 
-```console
-$ curl -s http://localhost:3001/api/v1/finality/0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1
+```
+$ curl -s http://localhost:3001/api/v1/finality/0x4388983bc707a9100eb6dc56f1f2e0bda76eaf4ca3ea693d96e353b03ba36529
 {
   "status": "Sequenced",
-  "blockNumber": "5332984",
-  "batch": "718309",
-  "virtualBatch": "717751",
-  "verifiedBatch": "717581"
+  "label": "Sequenced",
+  "blockNumber": "5342401",
+  "batch": "719707",
+  "virtualBatch": "718344",
+  "verifiedBatch": "717690"
 }
 ```
 
-```console
-$ curl -s http://localhost:3001/api/v1/obligations/0x1234
-{
-  "error": "invalid path parameter",
-  "issues": [
-    "expected 0x + 64 hex chars"
-  ]
-}
+```
+$ curl -s -X POST http://localhost:3001/api/v1/obligations/finance -d '{"shipmentId":"0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b","target":"0.70","repayment":"0.735","expiry":1900000000,"maxContributors":10}'
+{"action":"open-claim","tx":{"chainId":44005,"to":"0xb0907fe0969e2569366d54ef90b547367d39a790","data":"0x9669e6db311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b00000000000000000000000000000000000000000000000000000000000aae6000000000000000000000000000000000000000000000000000000000000b371800000000000000000000000000000000000000000000000000000000713fb300000000000000000000000000000000000000000000000000000000000000000a","value":"0"}}
 ```
 
 ### Prepare (unsigned tx)

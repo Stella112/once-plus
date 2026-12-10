@@ -3,7 +3,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createWalletClient, http, keccak256, parseAbi, stringToBytes, toHex, type Hex } from "viem";
+import { createPublicClient, createWalletClient, encodeAbiParameters, http, keccak256, parseAbi, stringToBytes, toHex, type Hex } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 import { fileURLToPath } from "node:url";
 
@@ -62,11 +62,27 @@ export async function startLocal(port = 8546): Promise<LocalNet> {
 
   // fund (fork only): gas via anvil_setBalance, tUSD8 by impersonating the real deployer
   for (const r of ROLES) await rpc(url, "anvil_setBalance", [mnemonicToAccount(MNEMONIC, { addressIndex: ROLES.indexOf(r) }).address, "0x56BC75E2D63100000"]);
+  // Top up the source's tUSD8 in FORK storage first, so tests never depend on the real deployer's balance.
+  // The balance slot is found by probing: keccak(abi.encode(holder, slot)) must hold balanceOf(holder).
+  {
+    const pc = createPublicClient({ transport: http(url) });
+    const real = await pc.readContract({ address: TUSD8, abi: parseAbi(["function balanceOf(address) view returns (uint256)"]), functionName: "balanceOf", args: [TUSD8_SOURCE] });
+    let found = false;
+    for (let slot = 0n; slot < 64n && !found; slot++) {
+      const key = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [TUSD8_SOURCE, slot]));
+      const v = await pc.getStorageAt({ address: TUSD8, slot: key });
+      if (v && BigInt(v) === real && real !== 0n) {
+        await rpc(url, "anvil_setStorageAt", [TUSD8, key, toHex(100_000_000n, { size: 32 })]);
+        found = true;
+      }
+    }
+    if (!found) throw new Error("fork setup: tUSD8 balance slot not found");
+  }
   await rpc(url, "anvil_impersonateAccount", [TUSD8_SOURCE]);
   await rpc(url, "anvil_setBalance", [TUSD8_SOURCE, "0x56BC75E2D63100000"]);
   const w = createWalletClient({ account: TUSD8_SOURCE, transport: http(url) });
   const abi = parseAbi(["function transfer(address,uint256) returns (bool)"]);
-  for (const [r, amt] of [["importer", 1_500_000n], ["lenderA", 400_000n], ["lenderB", 200_000n], ["lenderC", 100_000n]] as const) {
+  for (const [r, amt] of [["importer", 5_000_000n], ["lenderA", 2_000_000n], ["lenderB", 1_000_000n], ["lenderC", 1_000_000n]] as const) {
     const to = mnemonicToAccount(MNEMONIC, { addressIndex: ROLES.indexOf(r) }).address;
     await w.writeContract({ address: TUSD8, abi, functionName: "transfer", args: [to, amt], chain: null });
   }

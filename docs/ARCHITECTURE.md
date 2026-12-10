@@ -19,12 +19,14 @@
   - `registerDocument` checks the carrier's ECDSA EIP-712 signature and an ML-DSA-65 signature through the adapter.
 - **OnceFinance** handles financing.
   - `openClaim`: one claim per shipment.
-  - `contribute`: lenders add tUSD8, up to the target and the contributor cap.
+  - `contribute`: lenders add tUSD8, up to the target and the contributor cap. The 3-argument form stores the hash of the lender's ML-DSA-65-signed financing terms (`termsHashOf`); the terms themselves stay off-chain.
+  - When the target is reached, the 0.70 advance goes to the exporter's identity in the same transaction.
   - `withdrawExpired`: lenders get their money back if the target isn't reached.
 - **OnceSettlement** handles delivery and payment.
   - `confirmDelivery`: the carrier confirms.
   - `settle`: pulls the importer's EIP-3009 `receiveWithAuthorization` and pays the waterfall in one transaction, in this order: lenders (pro-rata repayment), fee reserve (100 bps), exporter (the remainder).
   - `deposit` / `refund`: for unfinanced escrow; a refund needs the verifier's ML-DSA failure attestation.
+  - `cancel`: the exporter can cancel an obligation that never had a claim; any escrow goes back to the importer. Financed or claim-open obligations cannot be cancelled and go to dispute.
   - `openDispute` / `resolveDispute`.
 - **PaymentIdentity** maps each identity to its payout address. The only way to change it is `requestReroute` (signed with the ML-DSA recovery key) → `approveReroute` → `executeReroute` after the delay. Payouts are frozen while a reroute is pending.
 

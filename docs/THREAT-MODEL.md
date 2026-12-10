@@ -12,14 +12,15 @@ ONCE's three guarantees: one financing claim per shipment, the right recipient, 
 | Wrong payer / stolen authorization | Importer | Payer must be the importer; `receiveWithAuthorization` binds the payee to the contract | `_wrongImporterSigns`, `_expiredAuthorization` |
 | Reentrancy | Funds in contracts | ReentrancyGuard + checks-effects-interactions | `_reentrancyMaliciousToken` |
 | Over-funding / griefing a claim | Lenders | Target cap, contributor cap, expiry refund | `_contributionsOverTarget`, `_moreThanMaxContributors`, `_expiryRefund` |
-| Escaping obligations | Lenders | No cancel after financing; refund only when unfinanced | `_cancelFinancedObligationImpossible`, `_refundWhileFinanced` |
+| Escaping obligations | Lenders | `cancel` only before any claim, by the exporter; refund only when unfinanced | `_cancelFinancedObligationImpossible`, `_cancelWhileClaimOpen`, `_cancelByNonExporter`, `_refundWhileFinanced` |
+| Disputed lender terms | Lenders, exporter | Each lender's ML-DSA-65-signed terms, hash stored on-chain with the contribution | `test_contributeRecordsTermsHash`, `description.test.ts` |
 | BL control moved mid-financing | Lenders | Control locked until settlement | `_blTransferDuringFinancing` |
 | Compromised relayer | Funds | Relayer holds gas only; it can only submit signed authorizations | Architecture; no user keys on the server |
 | Rogue AI agent | Principal's money | Signed mandate (scope, max amount, expiry, chain, principal), checked by the server and logged | `pnpm mcp:demo` refusal cases |
 | Forged webhook | Integrators | ML-DSA-65 signature, timestamp window, key hash | `packages/indexer/test/webhooks.test.ts` |
 | Forged receipt | Auditors | Attestor ML-DSA-65 signature, verifiable offline | `packages/sdk/test/veil.test.ts` |
 | Reading private BL fields | Parties | Veil: per-party X25519 + ML-KEM-768 hybrid encryption; only the hash on-chain | `veil.test.ts` (a non-party is refused) |
-| Harvest-now-forge-later on ECDSA | Key decisions | ML-DSA-65 on BL, reroute, refund, receipts, mandates, webhooks | — |
+| Harvest-now-forge-later on ECDSA | Key decisions | ML-DSA-65 on BL, reroute, refund, lender terms, receipts, mandates, webhooks | — |
 
 ## Out of scope
 

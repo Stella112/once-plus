@@ -188,7 +188,7 @@ try {
   await waitText(page.getByTestId("state"), "Refunded");
   await shot(page, "remedi-refunded");
 
-  step("10 PWA: service worker active, app shell cached");
+  step("8 PWA: service worker active, app shell cached");
   const sw = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
     return { active: !!reg.active, caches: await caches.keys() };

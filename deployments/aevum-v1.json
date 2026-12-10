@@ -1,0 +1,72 @@
+{
+  "chainId": 44005,
+  "deployedAt": "2026-12-10T03:22:51.671Z",
+  "commit": "f4cf4da9cbd724e5abd5f8431fc48ee09636e8ac",
+  "gasPriceWei": "1000000000",
+  "startBlock": 5332712,
+  "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "mldsaVerifier": "0x3066c6fff86d50FcEC743A6CD9f363e710919919",
+  "carrierId": "0xfe1cdf99c9b8f742eba45aa2dd1458a5d630c9f5ec53fdd10cf4610dfd8958be",
+  "exporterIdentity": "0xe24719245c088943568b7e6716f16c4b57d3a3ffb3cd7d663ff45b5e406b5da5",
+  "contracts": {
+    "EthActMLDSA65Adapter": {
+      "address": "0xfc1cdc0a9108b514f676a86aaafcbcb4c806de9f",
+      "tx": "0x344ee30e0990ea8a072fd85eea6725e1f0a49d10cb92e0719c6045fd34da59a6",
+      "block": 5332712
+    },
+    "PaymentIdentity": {
+      "address": "0x615feca5e46bb89a8114cebded62781855fa8d75",
+      "tx": "0xf587dfbcaf31e31eaacfa64a19080052a970951b0bf01c3e63565052b837d042",
+      "block": 5332715
+    },
+    "OnceRegistry": {
+      "address": "0xe921ad688e8f4d2c2f3ee10cf2da351008b95f98",
+      "tx": "0x4b2abe1b285ce82fed1f2e56e73a68d8b80092102e3c148e8a002c8ca9166cc8",
+      "block": 5332718
+    },
+    "OnceFinance": {
+      "address": "0xc537c35cddc294de39bc3b6b6735ce3fe9283caf",
+      "tx": "0xdb9406d8f1e24b7387fdcb630f533d0bdf1ff13893166ade81aec9d9d899cc61",
+      "block": 5332720
+    },
+    "OnceSettlement": {
+      "address": "0x0e20a04802ac989e5a49cdbed0098126fd6a90ed",
+      "tx": "0x48fdf6d9b08a6b3f4c22c7ba411e9d1ba33d5bc21756374a608a68ec76644d9e",
+      "block": 5332722
+    }
+  },
+  "allTxs": [
+    {
+      "hash": "0x344ee30e0990ea8a072fd85eea6725e1f0a49d10cb92e0719c6045fd34da59a6",
+      "what": "create EthActMLDSA65Adapter"
+    },
+    {
+      "hash": "0xf587dfbcaf31e31eaacfa64a19080052a970951b0bf01c3e63565052b837d042",
+      "what": "create PaymentIdentity"
+    },
+    {
+      "hash": "0x4b2abe1b285ce82fed1f2e56e73a68d8b80092102e3c148e8a002c8ca9166cc8",
+      "what": "create OnceRegistry"
+    },
+    {
+      "hash": "0xdb9406d8f1e24b7387fdcb630f533d0bdf1ff13893166ade81aec9d9d899cc61",
+      "what": "create OnceFinance"
+    },
+    {
+      "hash": "0x48fdf6d9b08a6b3f4c22c7ba411e9d1ba33d5bc21756374a608a68ec76644d9e",
+      "what": "create OnceSettlement"
+    },
+    {
+      "hash": "0x9ae3ee917d628156da3818db375ca232930bf034f30ef9e84774edfd502a7a96",
+      "what": "setModules(address,address)"
+    },
+    {
+      "hash": "0xcf8949c06792bb2e2a0eba8edb563489c16b14d7f1b1b21f209cb4456d22f804",
+      "what": "addCarrier(bytes32,address,bytes32)"
+    },
+    {
+      "hash": "0x37bc501984acf19989cb84949c4fa047697f9e77ea13081f2dcc47bd4e77f6b8",
+      "what": "register(bytes32,address,bytes32,address)"
+    }
+  ]
+}

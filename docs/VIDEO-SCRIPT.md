@@ -1,19 +1,19 @@
 # Demo video script (4:00)
 
-Record it at 1080p, screen-capturing the dashboard (`pnpm web:dev`) and the Aevum explorer. **Bold** lines are on-screen captions.
+Record it at 1080p, screen-capturing the dashboard (`pnpm web:dev`) and the Aevum explorer. It follows the product description's demo flow step by step. **Bold** lines are on-screen captions. Amounts are scaled down 10,000× because the faucet gives only a few tUSD8 a day.
 
 | Time | Screen | Voice-over | Caption |
 |---|---|---|---|
-| 0:00–0:20 | Title card | "Trade finance still runs on paper. One shipment can be financed twice, and one spoofed email can redirect the payment. ONCE fixes three things." | **ONCE — one claim, the right recipient, one settlement** |
-| 0:20–0:45 | Carrier panel: sign BL4471 | "The carrier signs the bill of lading with ECDSA and with ML-DSA-65, a post-quantum signature that Aevum checks on-chain." | **BL signed: ECDSA + ML-DSA-65, verified on-chain** |
-| 0:45–1:10 | Exporter opens a claim, then tries a second | "The exporter asks for 0.70 of financing. A second claim on the same bill reverts. You can see the reverted transaction on the explorer." | **Second claim: reverted** |
-| 1:10–1:35 | Three lenders contribute | "Three lenders fund 0.4, 0.2 and 0.1. Their repayment terms are fixed in the claim." | **Funded 0.70 / 0.70 by 3 lenders** |
-| 1:35–2:05 | Importer goes offline, signs, shows the QR | "At delivery, the importer is offline. They sign a payment authorization on their device and show it as a QR code. The status reads 'Signed — awaiting settlement'." | **Offline: Signed — awaiting settlement** |
-| 2:05–2:40 | Relayer settles; explorer shows 5 transfers | "The relayer submits it. One transaction pays all five parties: 0.42, 0.21 and 0.105 to the lenders, 0.01 in fees, and 0.255 to the exporter." | **One tx, five payouts — Payment confirmed** |
-| 2:40–3:00 | Receipt page with ML-DSA signature, network off | "The receipt is signed with ML-DSA-65 and verifies with the network cut. It becomes PQ-final only once Aevum's ZK proof covers its batch." | **Receipt verified offline · PQ-final at ZK-verified** |
-| 3:00–3:25 | Reroute: request, frozen, execute | "Changing where the exporter is paid takes their post-quantum recovery key, an approval and a delay. Payouts are frozen until then." | **Payee change: ML-DSA key + approval + delay** |
-| 3:25–3:40 | Remedi BL4472 refund | "If an unfinanced shipment fails, the verifier's signed attestation refunds the importer's escrow." | **Failure attestation → refund** |
-| 3:40–3:55 | MCP demo terminal | "AI agents can use ONCE over MCP, but only within a signed mandate. Over the limit, expired or out of scope is refused." | **Agents act only under signed mandates** |
-| 3:55–4:00 | README | "Post-quantum signatures on the decisions that matter; ECDSA still carries transactions until QDay Phase 2. Testnet only." | **github: ONCE · Aevum testnet 44005** |
+| 0:00–0:15 | Title card | "Trade finance still runs on paper. One cargo can back several loans, and one fake 'we changed our account' email can redirect the payment. ONCE: pay right, pay once." | **ONCE — Pay right. Pay once.** |
+| 0:15–0:45 | Carrier panel: AI fills the form, sign BL-4471, register | "The carrier uploads the bill of lading; AI proposes the fields, and the carrier checks them. Veil encrypts the document in the browser for the parties only. The carrier signs with ECDSA and ML-DSA-65, and Aevum checks both on-chain." | **Step 1 · BL-4471 signed (ECDSA + ML-DSA-65), Veil-encrypted, registered** |
+| 0:45–1:10 | Lender A, B, C panels | "Three lenders sign their terms with ML-DSA-65 and fund one claim: 0.40, 0.20 and 0.10. The 0.70 target is met and the advance goes straight to the exporter." | **Step 2 · One claim, three lenders, 0.70 advance paid** |
+| 1:10–1:30 | Carrier "Try altered-vessel claim" → explorer shows reverted tx | "Now the fraud: the same bill of lading number with a different vessel. The contract rejects it on-chain." | **Step 3 · Same BL, altered vessel: rejected on-chain** |
+| 1:30–1:55 | Recovery authority panel: request → frozen → approve → 60 s → execute | "The exporter has lost their wallet. The recovery authority signs a reroute with ML-DSA-65, an independent approver approves, and after a 60-second delay the new wallet takes over. Payouts stay frozen meanwhile." | **Step 4 · Lost wallet replaced: ML-DSA recovery + approver + delay** |
+| 1:55–2:25 | Wi-Fi off; importer scans the BL QR; signs; QR shown | "At the port there's no internet. The importer scans the BL: 'Document signature valid', checked on the device. They sign the payment, and it's shown as an animated QR code: 'Signed — awaiting settlement'. No money has moved." | **Step 5 · Offline: Document signature valid · Signed — awaiting settlement** |
+| 2:25–3:00 | Wi-Fi on; queued relay sends; receipt page; explorer | "Back online, the queued payment is relayed. One transaction makes five payouts: 0.420, 0.210 and 0.105 to the lenders, 0.010 in fees, and 0.255 to the exporter's new wallet. BL control moves to the importer in the same step." | **Step 6 · One tx, five payouts, BL control to the buyer** |
+| 3:00–3:15 | Receipt: verify attestation with network off; finality badge | "The receipt is signed with ML-DSA-65 and verifies offline. It turns PQ-final once Aevum's Abelian ZK proof covers its batch." | **Receipts turn PQ-final at Abelian ZK-verified** |
+| 3:15–3:30 | BL-4472: deposit, verifier attests failure, refund | "A second shipment, 0.20 tUSD8 in escrow and unfinanced, fails verification. The verifier signs the failure and the importer is refunded automatically." | **Step 7 · Failed shipment: importer refunded** |
+| 3:30–3:50 | Editor: ~20 lines of SDK; terminal: `pnpm mcp:demo` | "Developers get the same flow in about twenty lines of SDK code. AI agents use it over MCP, but only within an ML-DSA-signed mandate: over the limit, expired or out of scope is refused." | **Step 8 · SDK + agents under signed mandates** |
+| 3:50–4:00 | README | "Post-quantum signatures on the decisions that matter; ECDSA still carries transactions until QDay Phase 2. Testnet only." | **ONCE · QDay Aevum testnet 44005** |
 
-Tx hashes to show are in [EVIDENCE.md](EVIDENCE.md).
+Tx hashes to show are in [EVIDENCE.md](EVIDENCE.md) (v2 demo run). Money shot (about 15 s): the altered-vessel revert on the explorer, then the settlement tx with five `Distribution` events.

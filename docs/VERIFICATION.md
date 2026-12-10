@@ -158,3 +158,8 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 - @modelcontextprotocol/sdk 1.32.2 (MIT) — registerTool / StdioClientTransport used as documented; mcp:demo PASS.
 - ERC-8004 Identity Registry (eips.ethereum.org/EIPS/eip-8004, Draft 2025-08-13): proxy 0xF45E7f39…36Be → impl 0x57f5b243…5934 (no verified source). All spec function selectors + Registered/URIUpdated/MetadataSet topics found in impl bytecode; name()=AgentIdentity, symbol()=AGENT. Status: REPORTED→VERIFIED (selectors), registration untested.
 - @anthropic-ai/sdk 1.19.0: messages.parse + zodOutputFormat per bundled claude-api docs; compiles; 501 path tested; live extraction UNVERIFIED (no LLM_API_KEY).
+
+## v2 (description match)
+- tUSD8 FiatToken balance slot on the anvil fork is located by probing storage against balanceOf (tools/anvil/local.ts); fork-only.
+- v2 contracts: Blockscout "Pass - Verified" for all five (forge verify-contract --guess-constructor-args).
+- Live demo v2: all 19 txs status as expected (2 intended reverts); balance deltas read on-chain match 0.42/0.21/0.105/0.01/0.255 with the exporter share at EXPORTER_NEW.

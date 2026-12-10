@@ -135,3 +135,12 @@ Extraction proposes fields; the carrier applies and checks them before signing. 
 
 ## ADR-017 — ERC-8004 registration is human-gated
 A public write to a shared registry; `--send` only after explicit approval.
+
+## ADR-018 — Lender terms: ML-DSA-65 off-chain, hash on-chain
+Context: the product description puts lender financing terms under ML-DSA-65 with the hash on-chain. Decision: `OnceFinance.contribute(shipmentId, amount, termsHash)` stores `termsHashOf[shipmentId][lender]`; the terms (`once.terms.v1`: chain, finance contract, shipment, lender, amount, target, repayment, expiry) are canonical JSON, signed by the lender's ML-DSA-65 key off-chain. Consequence: an on-chain commitment each lender can later prove; the 2-argument `contribute` remains for callers without a PQ key.
+
+## ADR-019 — `cancel` only before any claim
+Context: the description lists `once.obligations.cancel` and an attack "refund or cancellation while a lender claim is open". Decision: `OnceSettlement.cancel` by the exporter's payout address, only in state Registered (no claim ever opened); escrow returns to the importer; state → Refunded, so the shipment can never be financed. Consequence: claim-open and financed obligations cannot be cancelled.
+
+## ADR-020 — Redeploy (v2) and re-run the demo in the description's order
+Context: the two contract changes need a new deployment; the description's demo replaces the exporter's wallet before settlement and rejects an altered-vessel claim. Decision: deployed v2, kept v1 addresses in deployments/aevum-v1.json and its evidence labelled superseded, re-ran the live demo in the description's order. Consequence: the exporter's 0.255 goes to its new wallet; the altered-vessel and second-claim reverts are on the explorer.
