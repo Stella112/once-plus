@@ -128,6 +128,14 @@ Funding targets: see DECISIONS ADR-003.
 
 These are fork gas figures, not on-chain receipts; T2 records real receipts in `docs/EVIDENCE.md`.
 
+## T2 on-chain facts (2026-12-10)
+
+| Fact | Value |
+|---|---|
+| Blockscout source verification via `forge verify-contract --verifier blockscout --verifier-url https://explorer-test.qday.info/api/` | works (5/5 Pass - Verified) |
+| Anvil fork of Aevum needs `--hardfork shanghai` | yes; default hardfork fails eth_call with "Excess blob gas not set" |
+| Real gas: registerDocument (ML-DSA) / settle (5 payouts) / refund (ML-DSA) / requestReroute (ML-DSA) | 4,063,602 / 331,644 / 3,876,989 / 3,851,149 |
+
 ## Still REPORTED / UNVERIFIED
 
 | Fact | Status | When it gets checked |

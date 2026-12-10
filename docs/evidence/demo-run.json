@@ -1,0 +1,176 @@
+{
+  "ranAt": "2026-12-10T03:31:32.518Z",
+  "deploymentCommit": "f4cf4da9cbd724e5abd5f8431fc48ee09636e8ac",
+  "shipmentId": "0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b",
+  "remediId": "0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321",
+  "gasPriceWei": "1000000000",
+  "steps": [
+    {
+      "step": "1",
+      "action": "registerDocument BL4471 (ECDSA + ML-DSA-65)",
+      "from": "0x99bFa43926C1E1f40C2479600810042662925a6C",
+      "hash": "0x69def0929fb6fe67f225d68d0933e3794e6c22596f47742d6c2c1124ff8c53ab",
+      "status": "success",
+      "gasUsed": "4063602",
+      "block": "5332932"
+    },
+    {
+      "step": "2",
+      "action": "openClaim target 0.70 repay 0.735 max 10",
+      "from": "0x55bB56C396E4028E0c69A96e73AeDF8f85772c73",
+      "hash": "0x9431781f94e8901f77438a8315aacced3da92d3a3f4cb67bbcc6eb130f8c5e6d",
+      "status": "success",
+      "gasUsed": "139592",
+      "block": "5332936"
+    },
+    {
+      "step": "3",
+      "action": "openClaim again (duplicate claim)",
+      "from": "0x55bB56C396E4028E0c69A96e73AeDF8f85772c73",
+      "hash": "0xef87aeb484991cff3fffb237bb09c81039cd796ff570658a06f374d527a76203",
+      "status": "reverted",
+      "gasUsed": "42651",
+      "block": "5332940",
+      "note": "expected revert: OK"
+    },
+    {
+      "step": "4",
+      "action": "lender A approve 0.4",
+      "from": "0x3fA6A52Ebe94420Ac259FeEb74eb812aA8E321a4",
+      "hash": "0xca21904649be05dfb5d8f5d90e8624f6c7aaa6afb1e96b8476d7d71dbb81efb6",
+      "status": "success",
+      "gasUsed": "55580",
+      "block": "5332944"
+    },
+    {
+      "step": "4",
+      "action": "lender A contribute 0.4",
+      "from": "0x3fA6A52Ebe94420Ac259FeEb74eb812aA8E321a4",
+      "hash": "0x60d5930d7c7a46d0a2dacced006ea0aaf65812cb4b353764aca3c1d41d836936",
+      "status": "success",
+      "gasUsed": "167694",
+      "block": "5332949"
+    },
+    {
+      "step": "4",
+      "action": "lender B approve 0.2",
+      "from": "0xC24a758432828BE78637CDa8bA36e8B4379541Ad",
+      "hash": "0xf08ca0ea44ddc18624745cabe89cf7fdab2069af03a3d77fd45564443775fe33",
+      "status": "success",
+      "gasUsed": "55580",
+      "block": "5332952"
+    },
+    {
+      "step": "4",
+      "action": "lender B contribute 0.2",
+      "from": "0xC24a758432828BE78637CDa8bA36e8B4379541Ad",
+      "hash": "0xed566c338fe45e52b65a40b906211f4d65bcad94449c1c841c208fa1194169ba",
+      "status": "success",
+      "gasUsed": "116394",
+      "block": "5332958"
+    },
+    {
+      "step": "4",
+      "action": "lender C approve 0.1",
+      "from": "0xD0a8dd7176f8A7e109b91dc9B5908AE3BF90e6BF",
+      "hash": "0xe9679ee76d6274d7e13afd45a081c1f01c2e1e7d66c98054325ff42f09059c41",
+      "status": "success",
+      "gasUsed": "55580",
+      "block": "5332965"
+    },
+    {
+      "step": "4",
+      "action": "lender C contribute 0.1",
+      "from": "0xD0a8dd7176f8A7e109b91dc9B5908AE3BF90e6BF",
+      "hash": "0x287dcb3d66eeb44d3e6f4b1f5f207ecbd7215a2fa887c3c4251ecae6f95e4a3c",
+      "status": "success",
+      "gasUsed": "179105",
+      "block": "5332971"
+    },
+    {
+      "step": "5",
+      "action": "confirmDelivery (carrier ECDSA)",
+      "from": "0x99bFa43926C1E1f40C2479600810042662925a6C",
+      "hash": "0x3c252029d7a1301471cf8c490745b5021516ea76692564ae512b8271ee068027",
+      "status": "success",
+      "gasUsed": "66182",
+      "block": "5332975"
+    },
+    {
+      "step": "6",
+      "action": "settle (importer EIP-3009 auth, relayed) → 5 payouts",
+      "from": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+      "hash": "0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1",
+      "status": "success",
+      "gasUsed": "331644",
+      "block": "5332984"
+    },
+    {
+      "step": "7",
+      "action": "registerDocument BL4472",
+      "from": "0x99bFa43926C1E1f40C2479600810042662925a6C",
+      "hash": "0x9e703c5f9c9aca853c7fe9f20878523c5d5cf9ad27a9d2d573d48ab937d34d5f",
+      "status": "success",
+      "gasUsed": "4062398",
+      "block": "5333010"
+    },
+    {
+      "step": "7",
+      "action": "deposit 0.20 escrow (importer auth, relayed)",
+      "from": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+      "hash": "0x88ea2421adfd520a76537cf598f5c593403dfef77134368ffa839e60c185fe30",
+      "status": "success",
+      "gasUsed": "157247",
+      "block": "5333017"
+    },
+    {
+      "step": "7",
+      "action": "refund (verifier ML-DSA-65 Failure attestation)",
+      "from": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+      "hash": "0xd88d005f8f613a44d2e864c603bbe0c8c99c922c61cdaa45ee027bd8062d2cd3",
+      "status": "success",
+      "gasUsed": "3876989",
+      "block": "5333024"
+    },
+    {
+      "step": "8",
+      "action": "requestReroute (recovery ML-DSA-65) → payouts frozen",
+      "from": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+      "hash": "0x265dbbae13adba09416bb51442f2c58c8163f74dff0901ece80e36ed5b0fc659",
+      "status": "success",
+      "gasUsed": "3851149",
+      "block": "5333033"
+    },
+    {
+      "step": "8",
+      "action": "approveReroute",
+      "from": "0xA72fF1752f316DB8141d79edfAAa02F5Cd4B3267",
+      "hash": "0xa5d14f5629e620a3f325b9c5cbda1985c0000095e30ff1f21301222b13cc426f",
+      "status": "success",
+      "gasUsed": "30763",
+      "block": "5333039"
+    },
+    {
+      "step": "8",
+      "action": "executeReroute (after 60 s delay)",
+      "from": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+      "hash": "0x9e3543f64abd117e35057e33d820982a23f8180c6ff99f965da9dd0a5c2d4ae6",
+      "status": "success",
+      "gasUsed": "35541",
+      "block": "5333082"
+    }
+  ],
+  "settlementDeltas": {
+    "lenderA": "0.42",
+    "lenderB": "0.21",
+    "lenderC": "0.105",
+    "feeReserve": "0.01",
+    "exporter": "0.255",
+    "importer": "-1"
+  },
+  "blController": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+  "payoutsOk": true,
+  "remediRefund": "0.2",
+  "newPayout": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+  "rerouteOk": true
+}

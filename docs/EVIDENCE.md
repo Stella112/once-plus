@@ -40,3 +40,39 @@
 | [0x37bc5019…](https://explorer-test.qday.info/tx/0x37bc501984acf19989cb84949c4fa047697f9e77ea13081f2dcc47bd4e77f6b8) | register(bytes32,address,bytes32,address) | 115,072 |
 
 Total deploy gas: 8,955,594 (0.00896 tQDAY at 1 gwei). Post-deploy checks (cast): `registry.finance()/settlement()` = deployed modules; `getCarrier(keccak("ONCE-DEMO-CARRIER"))` = (carrier signer, active, pkHash 0xea64f365…); `identity.payoutOf(keccak("ONCE-DEMO-EXPORTER"))` = exporter 0x55bB…2c73; code present at all 5 addresses.
+
+## Demo run (2026-12-10T03:31:32.518Z, `pnpm demo:aevum`)
+
+Shipment BL4471 `0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b` · Remedi BL4472 `0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321`
+
+| Step | Action | Status | Gas | Tx |
+|---|---|---|---|---|
+| 1 | registerDocument BL4471 (ECDSA + ML-DSA-65) | success | 4,063,602 | [0x69def092…](https://explorer-test.qday.info/tx/0x69def0929fb6fe67f225d68d0933e3794e6c22596f47742d6c2c1124ff8c53ab) |
+| 2 | openClaim target 0.70 repay 0.735 max 10 | success | 139,592 | [0x9431781f…](https://explorer-test.qday.info/tx/0x9431781f94e8901f77438a8315aacced3da92d3a3f4cb67bbcc6eb130f8c5e6d) |
+| 3 | openClaim again (duplicate claim) (expected revert: OK) | reverted | 42,651 | [0xef87aeb4…](https://explorer-test.qday.info/tx/0xef87aeb484991cff3fffb237bb09c81039cd796ff570658a06f374d527a76203) |
+| 4 | lender A approve 0.4 | success | 55,580 | [0xca219046…](https://explorer-test.qday.info/tx/0xca21904649be05dfb5d8f5d90e8624f6c7aaa6afb1e96b8476d7d71dbb81efb6) |
+| 4 | lender A contribute 0.4 | success | 167,694 | [0x60d5930d…](https://explorer-test.qday.info/tx/0x60d5930d7c7a46d0a2dacced006ea0aaf65812cb4b353764aca3c1d41d836936) |
+| 4 | lender B approve 0.2 | success | 55,580 | [0xf08ca0ea…](https://explorer-test.qday.info/tx/0xf08ca0ea44ddc18624745cabe89cf7fdab2069af03a3d77fd45564443775fe33) |
+| 4 | lender B contribute 0.2 | success | 116,394 | [0xed566c33…](https://explorer-test.qday.info/tx/0xed566c338fe45e52b65a40b906211f4d65bcad94449c1c841c208fa1194169ba) |
+| 4 | lender C approve 0.1 | success | 55,580 | [0xe9679ee7…](https://explorer-test.qday.info/tx/0xe9679ee76d6274d7e13afd45a081c1f01c2e1e7d66c98054325ff42f09059c41) |
+| 4 | lender C contribute 0.1 | success | 179,105 | [0x287dcb3d…](https://explorer-test.qday.info/tx/0x287dcb3d66eeb44d3e6f4b1f5f207ecbd7215a2fa887c3c4251ecae6f95e4a3c) |
+| 5 | confirmDelivery (carrier ECDSA) | success | 66,182 | [0x3c252029…](https://explorer-test.qday.info/tx/0x3c252029d7a1301471cf8c490745b5021516ea76692564ae512b8271ee068027) |
+| 6 | settle (importer EIP-3009 auth, relayed) → 5 payouts | success | 331,644 | [0x2ac0513e…](https://explorer-test.qday.info/tx/0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1) |
+| 7 | registerDocument BL4472 | success | 4,062,398 | [0x9e703c5f…](https://explorer-test.qday.info/tx/0x9e703c5f9c9aca853c7fe9f20878523c5d5cf9ad27a9d2d573d48ab937d34d5f) |
+| 7 | deposit 0.20 escrow (importer auth, relayed) | success | 157,247 | [0x88ea2421…](https://explorer-test.qday.info/tx/0x88ea2421adfd520a76537cf598f5c593403dfef77134368ffa839e60c185fe30) |
+| 7 | refund (verifier ML-DSA-65 Failure attestation) | success | 3,876,989 | [0xd88d005f…](https://explorer-test.qday.info/tx/0xd88d005f8f613a44d2e864c603bbe0c8c99c922c61cdaa45ee027bd8062d2cd3) |
+| 8 | requestReroute (recovery ML-DSA-65) → payouts frozen | success | 3,851,149 | [0x265dbbae…](https://explorer-test.qday.info/tx/0x265dbbae13adba09416bb51442f2c58c8163f74dff0901ece80e36ed5b0fc659) |
+| 8 | approveReroute | success | 30,763 | [0xa5d14f56…](https://explorer-test.qday.info/tx/0xa5d14f5629e620a3f325b9c5cbda1985c0000095e30ff1f21301222b13cc426f) |
+| 8 | executeReroute (after 60 s delay) | success | 35,541 | [0x9e3543f6…](https://explorer-test.qday.info/tx/0x9e3543f64abd117e35057e33d820982a23f8180c6ff99f965da9dd0a5c2d4ae6) |
+
+Settlement balance deltas (tUSD8, read on-chain before/after step 6): lenderA 0.42 · lenderB 0.21 · lenderC 0.105 · feeReserve 0.01 · exporter 0.255 · importer -1. BL controller after settlement: 0x1AD4e5a6831F5729119A50A57846664b39B36Ea4 (importer). **Five payouts match 0.42 / 0.21 / 0.105 / 0.01 / 0.255.**
+
+Remedi refund to importer: 0.2 tUSD8. Payout after Reroute: 0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a (EXPORTER_NEW ✓).
+
+Independent check of the settle receipt (`cast receipt 0x2ac0513e… --json`, decoded `Distribution` logs): status 0x1, 5 events —
+idx 0 LENDER_A 0.42 (Lender) · idx 1 LENDER_B 0.21 (Lender) · idx 2 LENDER_C 0.105 (Lender) · idx 3 DEPLOYER/fee reserve 0.01 (FeeReserve) · idx 4 EXPORTER 0.255 (Exporter).
+Step 3 receipt status: `false` (mined, reverted, 42,651 gas: `BadState(FinancingOpen)` path; rehearsed on a Shanghai anvil fork first).
+
+## Source verification (Blockscout, `forge verify-contract --verifier blockscout`, 2026-12-10)
+
+All five contracts: **Pass - Verified** — OnceRegistry, EthActMLDSA65Adapter, PaymentIdentity, OnceFinance, OnceSettlement.

@@ -8,10 +8,18 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 |---|---|---|
 | T0 Verify platform | **GATE PASS** | — |
 | T1 Contracts + attack suite | **GATE PASS** | — |
-| T2 Deploy on Aevum | **deployed**; demo run next | brief file (demo steps follow the prompt) |
-| T3–T8 | pending | — |
+| T2 Deploy on Aevum | **GATE PASS** | — |
+| T3 SDK + REST API | next | brief file (SDK namespaces "exactly as in the brief") |
+| T4–T8 | pending | — |
 
 ## Log
+
+### 2026-12-10: T2 gate: PASS
+- `deployments/aevum.json` exists (5 contracts, start block 5332712, commit f4cf4da, see EVIDENCE).
+- `pnpm demo:aevum` completed: `DEMO PASS` (rehearsed first on `anvil --fork-url … --hardfork shanghai` with DEMO_REHEARSAL=1).
+- `docs/EVIDENCE.md` lists all 8 demo steps (19 txs) with real hashes, incl. step 3 mined as reverted.
+- On-chain balance deltas at settlement: lenderA 0.42 · lenderB 0.21 · lenderC 0.105 · fee 0.01 · exporter 0.255 · importer −1.0; BL control → importer. Five Distribution events decoded from the receipt.
+- Blockscout verification: all 5 contracts verified (the platform note said unreliable; it worked).
 
 ### 2026-12-10: T1 gate: PASS
 

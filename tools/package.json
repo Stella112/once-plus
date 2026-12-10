@@ -9,7 +9,8 @@
     "fund:plan": "tsx fund/distribute.ts",
     "fund:send": "tsx fund/distribute.ts --send",
     "deploy:sim": "tsx deploy/deploy.ts",
-    "deploy:aevum": "tsx deploy/deploy.ts --broadcast"
+    "deploy:aevum": "tsx deploy/deploy.ts --broadcast",
+    "demo:aevum": "tsx demo/run.ts"
   },
   "dependencies": {
     "@noble/hashes": "2.5.0",
