@@ -1,0 +1,10 @@
+ONCE — third-party components and attributions
+
+- viem (MIT) — https://github.com/wevm/viem
+- @noble/post-quantum, @noble/hashes (MIT) — Paul Miller, https://paulmillr.com/noble/
+- dotenv (BSD-2-Clause) — https://github.com/motdotla/dotenv
+- Foundry (MIT/Apache-2.0) — https://github.com/foundry-rs/foundry
+
+On-chain dependencies called (not vendored):
+- eth-act ML-DSA-65 verifier at 0x3066c6fff86d50FcEC743A6CD9f363e710919919 (QDay Aevum testnet)
+- tUSD8 (Circle FiatTokenV2-based) at 0x456569838f1d43009A91ebA4263147Afd7233483

@@ -1,0 +1,21 @@
+{
+  "name": "@once/tools",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "probe:all": "tsx probe/all.ts",
+    "keys:init": "tsx keys/init-env.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
+    "dotenv": "18.0.10",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}

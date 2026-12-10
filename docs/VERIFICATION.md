@@ -1,0 +1,122 @@
+# VERIFICATION — facts checked by command
+
+Each entry gives the fact, how it was checked, the date and the trimmed output. Re-run all T0
+facts with `pnpm probe:all` (raw output goes to `tools/probe/results.json`).
+
+Probe run: **2026-12-10T02:46:14Z** against `https://rpc-test.qday.info`.
+
+## Toolchain (2026-12-10)
+
+| Tool | Version | Command |
+|---|---|---|
+| Node | v26.4.0 | `node --version` |
+| pnpm | 10.34.6 | `pnpm --version` |
+| forge / cast / anvil | 1.10.1 (commit 7c15a1dd) | `forge --version` |
+| git | 2.53.0.windows.1 | `git --version` |
+| viem | 2.58.10 | `tools/package.json` (pinned) |
+| @noble/post-quantum | 0.8.0 | `tools/package.json` (pinned) |
+| @noble/hashes | 2.5.0 | `tools/package.json` (pinned) |
+| dotenv | 18.0.10 | `tools/package.json` (pinned) |
+| tsx / typescript | 4.23.15 / 7.0.2 | `tools/package.json` (pinned) |
+
+`@noble/post-quantum` 0.8.0 API, read from `ml-dsa.d.ts` / `utils.d.ts`:
+`ml_dsa65.keygen(seed32) → {publicKey, secretKey}`, `ml_dsa65.sign(msg, secretKey, opts?)`
+(`opts.context` defaults to empty; `opts.extraEntropy: false` gives deterministic signing),
+`ml_dsa65.verify(sig, msg, publicKey, opts?)`, `ml_dsa65.internal.sign/verify` (no M′ framing).
+
+## P1 — Chain — PASS
+
+| Fact | Value | Source |
+|---|---|---|
+| Chain ID | **44005** (`0xabe5`) | `eth_chainId` (viem `getChainId`, also raw `curl`) |
+| Latest block at probe | 5,331,054 (2026-12-10T02:45:50Z) | `eth_getBlockByNumber latest` |
+| Block gas limit | **30,000,000** (was REPORTED, now verified) | latest block `gasLimit` |
+| Base fee | **7 wei** (was REPORTED, now verified) | latest block `baseFeePerGas` |
+| Gas price | **1,000,000,000 wei (1 gwei)** | `cast gas-price --rpc-url $AEVUM_RPC_URL` → `1000000000`; `eth_gasPrice` same |
+
+T2 deploys use `--legacy --with-gas-price 1000000000` (re-read with `cast gas-price` right before the deploy).
+
+## P2 — tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483` — PASS
+
+| Fact | Value |
+|---|---|
+| `name()` / `symbol()` | `tUSD8` / `tUSD8` |
+| `decimals()` | **6** |
+| `version()` | `2` |
+| `totalSupply()` | 3,227,400,000,000 (3,227,400 tUSD8) |
+| `DOMAIN_SEPARATOR()` | `0x7838e6c46f8f9874236c9747d9896552a03d22c7c3e701b198879de2cb658022` |
+| Expected separator `keccak256(abi.encode(EIP712Domain typehash, keccak("tUSD8"), keccak("2"), 44005, token))` | `0x7838e6c4…cb658022`: **match** |
+| Proxy | 1,496 B proxy; implementation (zos/1967 slot) `0xD6bE708F41b07b2F4A7B48889b8e16626e317597`, 19,824 B |
+| `receiveWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)` selector | `0xef55bec6`, **present** as PUSH4 in implementation bytecode |
+| `eth_call` with `to ≠ msg.sender` | `execution reverted: FiatTokenV2: caller must be the payee` |
+| `eth_call` with `to == msg.sender`, junk sig | `execution reverted: ECRecover: invalid signature` |
+| `eth_call` of a non-existent function | `execution reverted` (no reason), so the two reasons above come from the real function |
+
+**Implication:** tUSD8 is Circle FiatTokenV2. `receiveWithAuthorization` must be called by the
+payee, so `OnceSettlement` (with `to = address(this)`) is the only valid caller, as designed.
+The authorization is signed over the domain above.
+
+Commands used (reproducible):
+```
+cast call 0x4565…3483 "receiveWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)" <from> <to> 1 0 9999999999 0x33…33 27 0x11…11 0x22…22 --from <from> --rpc-url https://rpc-test.qday.info
+```
+
+## P3 — ML-DSA-65 verifier `0x3066c6fff86d50FcEC743A6CD9f363e710919919` — PASS (live, no fallback needed)
+
+| Fact | Value |
+|---|---|
+| Code size | 23,422 B (`eth_getCode`) |
+| Key / signature sizes | pk **1952 B**, sig **3309 B** (noble ML-DSA-65) |
+| Calldata format | `abi.encodePacked(publicKey, signature, message)` with **32-byte raw message** |
+| Signing mode accepted | **FIPS 204 pure ML-DSA, empty context string** (`ml_dsa65.sign(msg, sk)`) |
+| Valid signature → | `0x…0001` (returned on the first attempt; hex-string and internal variants were not needed) |
+| Same sig, message with last bit flipped → | `0x…0000` |
+| `eth_estimateGas` valid verify (call to verifier alone) | **3,810,323** (REPORTED ~3.87M, close) |
+
+Test key: `ml_dsa65.keygen(keccak256("ONCE-T0-P3-PUBLIC-TEST-SEED"))`, a public test seed that is
+not a secret. Message: `0x51866d7f59f5fdba7e7ee340719e046efaa00333ef0026621fa14fe0cd74c9d3`.
+
+**Implication:** `EthActMLDSA65Adapter` is the primary verifier. The qID fallback is not needed
+(recorded in DECISIONS ADR-002). The verifier returns a 32-byte word; the adapter must check
+`success && ret.length == 32 && abi.decode(ret,(uint256)) == 1`.
+
+## P4 — Shared infrastructure — PASS
+
+| Fact | Value |
+|---|---|
+| ERC-8004 registry `0xF45E7f39Caba1d2055f613970575a7e7069636Be` | 134 B of code: an **ERC-1967 proxy** (delegatecalls to the impl in slot `0x3608…2bbc`) → implementation `0x57f5b243fb3648973a8a7dd53081f82f32135934`. ABI **UNVERIFIED**: T6 must read it from source/spec before use |
+| EntryPoint v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032` | 16,035 B of code |
+| `https://bundler.qday.info` `eth_chainId` | `0xabe5` |
+| bundler `eth_supportedEntryPoints` | `["0x0000000071727De22E5E9d8BAf0edAc6f37da032"]` |
+
+Kernel v3.1 deployment on Aevum: **not yet checked** (only needed for T8).
+
+## P5 — zkEVM finality RPC — PASS
+
+At block 5,331,067 (all results are hex quantities):
+
+| Method | Params | Result |
+|---|---|---|
+| `zkevm_batchNumberByBlockNumber` | `["0x51587b"]` | `0xaf4fe` (718,078) |
+| `zkevm_batchNumber` | `[]` | `0xaf4ff` (718,079) |
+| `zkevm_virtualBatchNumber` | `[]` | `0xaf336` (717,622) |
+| `zkevm_verifiedBatchNumber` | `[]` | `0xaf2b4` (717,492) |
+
+Finality mapping for the SDK: `batch(tx) ≤ verifiedBatch → ZkVerified`; `≤ virtualBatch → Virtual`;
+batch assigned → `Sequenced`; no receipt/batch → `Pending`. At probe time verification lagged the
+trusted batch by ~587 batches.
+
+## P6 — Wallet funding — WARN (no `.env` yet)
+
+No `.env` exists. All 10 key variables and 4 ML-DSA seeds are `NOT SET`. Re-run `pnpm probe:all`
+after the human creates `.env`; P6 then prints addresses, balances and what to top up.
+Funding targets: see DECISIONS ADR-003.
+
+## Still REPORTED / UNVERIFIED
+
+| Fact | Status | When it gets checked |
+|---|---|---|
+| ERC-8004 registry ABI | UNVERIFIED | T6 (needs implementation source/spec) |
+| Kernel v3.1 on Aevum | UNVERIFIED | T8 |
+| `eth_getLogs` 1,000-block cap | Verified by docs only | T3 (SDK test that a 1,001-block range errors) |
+| `docs/idea-forge/2026-12-10-once-plus-brief.md` | **MISSING from repo** | Human to commit (see STATUS) |

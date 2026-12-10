@@ -1,0 +1,12 @@
+{
+  "name": "once-plus",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "probe:all": "pnpm --filter @once/tools probe:all",
+    "keys:init": "pnpm --filter @once/tools keys:init"
+  }
+}

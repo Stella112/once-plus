@@ -1,0 +1,192 @@
+{
+  "ranAt": "2026-12-10T02:46:14.005Z",
+  "results": [
+    {
+      "id": "P1",
+      "title": "Chain ID, latest block, gas price",
+      "status": "PASS",
+      "facts": {
+        "chainId": 44005,
+        "latestBlock": "5331054",
+        "blockTimestamp": "2026-12-10T02:45:50.000Z",
+        "blockGasLimit": "30000000",
+        "baseFeePerGas": "7",
+        "eth_gasPrice_wei": "1000000000",
+        "cast_gas_price_wei": "1000000000"
+      },
+      "notes": []
+    },
+    {
+      "id": "P2",
+      "title": "tUSD8 metadata, EIP-712 domain, receiveWithAuthorization",
+      "status": "PASS",
+      "facts": {
+        "name": "tUSD8",
+        "symbol": "tUSD8",
+        "decimals": 6,
+        "version": "2",
+        "totalSupply": "3227400000000",
+        "DOMAIN_SEPARATOR": "0x7838e6c46f8f9874236c9747d9896552a03d22c7c3e701b198879de2cb658022",
+        "expectedDomainSeparator_tUSD8_v2_44005": "0x7838e6c46f8f9874236c9747d9896552a03d22c7c3e701b198879de2cb658022",
+        "domainMatches": true,
+        "proxyCodeBytes": 1496,
+        "implementation": "0xD6bE708F41b07b2F4A7B48889b8e16626e317597",
+        "implCodeBytes": 19824,
+        "receiveWithAuthorization_selector": "0xef55bec6",
+        "selectorInBytecode": true,
+        "ethCall_toNotCaller": "The contract function \"receiveWithAuthorization\" reverted with the following reason:",
+        "ethCall_toIsCaller_badSig": "The contract function \"receiveWithAuthorization\" reverted with the following reason:"
+      },
+      "notes": []
+    },
+    {
+      "id": "P3",
+      "title": "Live ML-DSA-65 verifier (eth-act ml-dsa-fv)",
+      "status": "PASS",
+      "facts": {
+        "verifierCodeBytes": 23422,
+        "pkBytes": 1952,
+        "message": "0x51866d7f59f5fdba7e7ee340719e046efaa00333ef0026621fa14fe0cd74c9d3",
+        "sigBytes": 3309,
+        "attempts": {
+          "pure ML-DSA, empty context, raw 32-byte msg": "0x0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "acceptedFormat": "pure ML-DSA, empty context, raw 32-byte msg",
+        "oneBitFlipResult": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "estimateGas_validVerify": "3810323"
+      },
+      "notes": []
+    },
+    {
+      "id": "P4",
+      "title": "ERC-8004 registry, EntryPoint v0.7, bundler",
+      "status": "PASS",
+      "facts": {
+        "erc8004RegistryCodeBytes": 134,
+        "entryPointV07CodeBytes": 16035,
+        "bundler_eth_chainId": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": "0xabe5"
+        },
+        "bundler_eth_supportedEntryPoints": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": [
+            "0x0000000071727De22E5E9d8BAf0edAc6f37da032"
+          ]
+        }
+      },
+      "notes": []
+    },
+    {
+      "id": "P5",
+      "title": "Abelian zkEVM finality RPC",
+      "status": "PASS",
+      "facts": {
+        "block": "5331067",
+        "zkevm_batchNumberByBlockNumber": {
+          "result": "0xaf4fe"
+        },
+        "zkevm_batchNumber": {
+          "result": "0xaf4ff"
+        },
+        "zkevm_virtualBatchNumber": {
+          "result": "0xaf336"
+        },
+        "zkevm_verifiedBatchNumber": {
+          "result": "0xaf2b4"
+        }
+      },
+      "notes": []
+    },
+    {
+      "id": "P6",
+      "title": "Wallet funding table",
+      "status": "WARN",
+      "facts": {
+        "wallets": [
+          {
+            "var": "DEPLOYER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "CARRIER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "EXPORTER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "EXPORTER_NEW_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "LENDER_A_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "LENDER_B_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "LENDER_C_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "IMPORTER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "ROUTE_APPROVER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          },
+          {
+            "var": "RELAYER_PK",
+            "address": "NOT SET",
+            "tQDAY": "-",
+            "tUSD8": "-",
+            "status": "MISSING KEY"
+          }
+        ],
+        "mldsaSeeds": {
+          "CARRIER_MLDSA_SEED": "NOT SET",
+          "RECOVERY_MLDSA_SEED": "NOT SET",
+          "VERIFIER_MLDSA_SEED": "NOT SET",
+          "ATTESTOR_MLDSA_SEED": "NOT SET"
+        }
+      },
+      "notes": [
+        "14 wallet(s)/seed(s) missing or underfunded"
+      ]
+    }
+  ]
+}
