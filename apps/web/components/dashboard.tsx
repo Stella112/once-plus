@@ -14,8 +14,8 @@ export function Dashboard({ dep }: { dep: PublicDeployment }) {
         <LenderPanel role="lenderA" def="0.4" />
         <LenderPanel role="lenderB" def="0.2" />
         <LenderPanel role="lenderC" def="0.1" />
-        <ImporterPanel />
         <RecoveryPanel />
+        <ImporterPanel />
         <VerifierPanel />
         <ActivityLog />
       </main>

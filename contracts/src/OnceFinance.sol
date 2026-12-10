@@ -23,11 +23,14 @@ contract OnceFinance is ReentrancyGuard {
     mapping(bytes32 => address[]) internal _lenders;
     mapping(bytes32 => mapping(address => uint256)) internal _contribution;
     mapping(bytes32 => mapping(address => bool)) internal _withdrawn;
+    /// @notice keccak256 of each lender's ML-DSA-65-signed financing terms (signed and kept off-chain).
+    mapping(bytes32 => mapping(address => bytes32)) public termsHashOf;
 
     event ClaimOpened(bytes32 indexed shipmentId, uint256 target, uint256 repayment, uint64 expiry, uint8 maxContributors);
     event Contributed(bytes32 indexed shipmentId, address indexed lender, uint256 amount, uint256 raised);
     event ClaimFunded(bytes32 indexed shipmentId, address indexed payout, uint256 target);
     event ClaimExpired(bytes32 indexed shipmentId, uint256 raised);
+    event TermsRecorded(bytes32 indexed shipmentId, address indexed lender, bytes32 termsHash);
     event ExpiredWithdrawal(bytes32 indexed shipmentId, address indexed lender, uint256 amount);
 
     error ZeroAddress();
@@ -89,6 +92,15 @@ contract OnceFinance is ReentrancyGuard {
     /// @param shipmentId Shipment id.
     /// @param amount Contribution in base units.
     function contribute(bytes32 shipmentId, uint256 amount) external nonReentrant {
+        _contribute(shipmentId, amount);
+    }
+
+    /// @notice Contribute and record the hash of the lender's ML-DSA-65-signed financing terms.
+    /// @param termsHash keccak256 of the signed terms document (off-chain); must be non-zero.
+    function contribute(bytes32 shipmentId, uint256 amount, bytes32 termsHash) external nonReentrant {
+        if (termsHash == bytes32(0)) revert BadTerms();
+        termsHashOf[shipmentId][msg.sender] = termsHash;
+        emit TermsRecorded(shipmentId, msg.sender, termsHash);
         _contribute(shipmentId, amount);
     }
 

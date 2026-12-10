@@ -1,6 +1,8 @@
 import type { Hex, PublicClient } from "viem";
 
 export type Finality = "Pending" | "Sequenced" | "Virtual" | "ZkVerified";
+/** Display labels: Pending, Sequenced, Virtual, Abelian ZK-verified. */
+export const FINALITY_LABELS: Record<Finality, string> = { Pending: "Pending", Sequenced: "Sequenced", Virtual: "Virtual", ZkVerified: "Abelian ZK-verified" };
 
 /** Pure mapping from zkEVM batch numbers to a finality level (see docs/VERIFICATION.md P5). */
 export function mapFinality(p: { mined: boolean; batch: bigint | null; virtualBatch: bigint; verifiedBatch: bigint }): Finality {
@@ -24,6 +26,7 @@ export async function finalityStatus(client: PublicClient, txHash: Hex) {
   ]);
   return {
     status: mapFinality({ mined: true, batch, virtualBatch: virtualBatch ?? 0n, verifiedBatch: verifiedBatch ?? 0n }),
+    get label() { return FINALITY_LABELS[this.status]; },
     blockNumber: receipt.blockNumber,
     batch,
     virtualBatch,

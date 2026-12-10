@@ -56,6 +56,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
     event Released(bytes32 indexed shipmentId, uint256 amount);
     event Distribution(bytes32 indexed shipmentId, uint256 index, address indexed recipient, uint256 amount, Kind kind);
     event ControlTransferred(bytes32 indexed shipmentId, address indexed importer);
+    event Cancelled(bytes32 indexed shipmentId, address indexed by, uint256 refunded);
     event Refunded(bytes32 indexed shipmentId, address indexed importer, uint256 amount, bool byAttestation);
     event DisputeOpened(bytes32 indexed shipmentId, address indexed by);
     event DisputeResolved(bytes32 indexed shipmentId, bool delivered);
@@ -70,6 +71,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
     error IdentityFrozen();
     error AlreadyEscrowed();
     error NoEscrow();
+    error NotExporter();
     error PaymentNotReceived();
     error Underpaid();
     error BadPqKey();
@@ -253,6 +255,21 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
         registry.setState(shipmentId, State.Refunded);
         emit Refunded(shipmentId, sh.importer, esc, byAttestation);
         token.safeTransfer(sh.importer, esc);
+    }
+
+    /// @notice Cancel an obligation that has never had a financing claim (state Registered).
+    ///         Exporter payout address only. Any escrow goes back to the importer.
+    ///         Financed or claim-open obligations cannot be cancelled; they go to dispute instead.
+    /// @param shipmentId Shipment id.
+    function cancel(bytes32 shipmentId) external nonReentrant {
+        Shipment memory sh = registry.getShipment(shipmentId);
+        if (sh.state != State.Registered) revert BadState(sh.state);
+        if (msg.sender != identity.payoutOf(sh.exporterIdentity)) revert NotExporter();
+        uint256 esc = escrowOf[shipmentId];
+        escrowOf[shipmentId] = 0;
+        registry.setState(shipmentId, State.Refunded);
+        emit Cancelled(shipmentId, msg.sender, esc);
+        if (esc != 0) token.safeTransfer(sh.importer, esc);
     }
 
     /// @notice Open a dispute on a financed shipment not delivered by `verifyDeadline`.

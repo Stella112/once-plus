@@ -84,7 +84,15 @@ try {
   await waitText(page.getByTestId("panel-importer"), "Carrier keys: cached");
   await waitText(page.getByTestId("state"), "not registered");
 
-  step("1 carrier signs BL4471 (ECDSA + ML-DSA-65) and registers it");
+  const tick = async (sec: number) => { for (const [m, p] of [["evm_increaseTime", [sec]], ["evm_mine", []]] as const) await fetch(net.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) }); };
+  const np = privateKeyToAccount(k.exporterNew).address;
+  await page.getByTestId("bl-input").fill("BL-4471");
+
+  step("1 carrier: AI reads the BL (advisory; manual form without LLM_API_KEY), Veil encrypts, ECDSA + ML-DSA-65 sign, register");
+  await page.getByTestId("ai-file").setInputFiles({ name: "bl-4471.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
+  const ai = await waitText(page.getByTestId("ai-result"), /Advisory only|manual form/);
+  if (ai.includes("Advisory only")) await page.getByTestId("ai-apply").click();
+  console.log(`  AI reading: ${ai.includes("Advisory only") ? "fields proposed and applied" : "off → manual form"}`);
   await act(page, "carrier-sign", "Carrier signed document");
   await page.getByTestId("doc-qr").waitFor();
   await act(page, "carrier-register", "Registered BL4471");
@@ -92,20 +100,30 @@ try {
   await waitText(page.getByTestId("veil-sealed"), "exporter, lenderA, lenderB, lenderC, importer, verifier");
   await shot(page, "registered");
 
-  step("2 exporter opens the claim; a second claim is rejected");
+  step("2 lenders A/B/C sign terms (ML-DSA-65) and fund 0.40 / 0.20 / 0.10 → target met, advance to the exporter");
   await act(page, "exporter-open-claim", "Financing claim opened");
-  await act(page, "exporter-open-claim", "!FAILED: This action is not allowed in the shipment's current state");
-  await shot(page, "duplicate-claim-rejected");
-
-  step("3 lenders A/B/C fund 0.4 / 0.2 / 0.1");
-  for (const l of ["lenderA", "lenderB", "lenderC"]) await act(page, `${l}-contribute`, "contributed");
+  for (const l of ["lenderA", "lenderB", "lenderC"]) { await act(page, `${l}-contribute`, "contributed"); await page.getByTestId(`${l}-terms`).waitFor(); }
   await waitText(page.getByTestId("state"), "Financed");
+  await waitText(page.getByTestId("advance"), "0.700 tUSD8");
+  await shot(page, "funded-advance-paid");
 
-  step("4 carrier confirms delivery");
+  step("3 a second claim: same BL number with an altered vessel → rejected on-chain; a second claim on the shipment → rejected");
+  await act(page, "carrier-altered", "altered vessel: rejected on-chain");
+  await act(page, "exporter-second-claim", "Second financing claim: rejected on-chain");
+  await shot(page, "altered-vessel-claim-rejected");
+
+  step("4 the exporter's lost wallet is replaced: recovery ML-DSA request → approve → 60 s delay → execute");
+  await act(page, "reroute-request", "Reroute requested");
+  await waitText(page.getByTestId("payout"), "FROZEN");
+  await act(page, "reroute-approve", "Reroute approved");
+  await shot(page, "reroute-pending-frozen");
+  await tick(61);
+  await act(page, "reroute-execute", "Reroute executed");
+  await waitText(page.getByTestId("payout"), `${np.slice(0, 6)}…${np.slice(-4)}`);
   await act(page, "carrier-deliver", "Delivery confirmed");
   await waitText(page.getByTestId("state"), "Delivered");
 
-  step("5 importer goes OFFLINE (toggle + real network loss), scans the document QR, verifies and signs");
+  step("5 Wi-Fi off: scan the BL → Document signature valid; importer signs the payment as a QR → Signed — awaiting settlement; relay queued");
   const docFrames = JSON.parse((await page.getByTestId("doc-qr").getAttribute("data-frames"))!) as string[];
   await page.getByTestId("offline-toggle").check();
   await ctx.setOffline(true);
@@ -115,21 +133,19 @@ try {
   await waitText(page.getByTestId("doc-check"), "Document signature valid");
   await act(page, "importer-sign", "Importer signed payment authorization");
   await waitText(page.getByTestId("pay-status"), "Signed — awaiting settlement");
-  if (!(await page.getByTestId("importer-relay").isDisabled())) throw new Error("relay must be disabled offline");
-  if ((await page.textContent("body"))!.includes("Payment confirmed")) throw new Error('"Payment confirmed" shown before relay');
   await page.getByTestId("auth-qr").waitFor();
+  if ((await page.textContent("body"))!.includes("Payment confirmed")) throw new Error('"Payment confirmed" shown before relay');
+  await page.getByTestId("importer-relay").click();
+  await waitText(page.getByTestId("importer-relay"), "Queued");
   await shot(page, "offline-signed-awaiting-settlement");
 
-  step("6 back ONLINE → relay → one tx, five payouts");
+  step("6 Wi-Fi on: the queued payment relays → one tx, five payouts (exporter's NEW wallet), BL control to the importer");
   await ctx.setOffline(false);
   await page.getByTestId("offline-toggle").uncheck();
   await waitText(page.getByTestId("net-status"), "Online");
-  await act(page, "importer-relay", "Settlement relayed");
-  await waitText(page.getByTestId("pay-status"), "Payment confirmed");
+  await waitText(page.getByTestId("pay-status"), "Payment confirmed", 120_000);
   await waitText(page.getByTestId("state"), "Settled");
   await shot(page, "payment-confirmed");
-
-  step("6b Veil: importer and lender A decrypt the BL contents; the route approver (not a party) cannot");
   for (const p of ["importer", "lenderA"]) {
     await page.getByTestId(`veil-open-${p}`).click();
     await waitText(page.getByTestId(`veil-view-${p}`), "consignee: Rotterdam Foods BV");
@@ -137,17 +153,16 @@ try {
   await page.getByTestId("veil-open-approver").click();
   await waitText(page.getByTestId("veil-view-approver"), "not a party");
   await shot(page, "veil-party-vs-non-party");
-
-  step("7 receipt page");
   await page.getByTestId("importer-receipt").click();
   await page.getByTestId("receipt").waitFor({ timeout: 60_000 });
   const rows = await page.getByTestId("distribution").allTextContents();
-  const want = ["0.42", "0.21", "0.105", "0.01", "0.255"];
+  const want = ["0.420", "0.210", "0.105", "0.010", "0.255"];
   if (rows.length !== 5 || !want.every((w, i) => rows[i].includes(`${w} tUSD8`))) throw new Error(`receipt rows: ${rows.join(" | ")}`);
-  await waitText(page.getByTestId("amount-in"), "1 tUSD8");
+  if (!rows[4].includes("Exporter (new payout)")) throw new Error(`exporter payout did not go to the new wallet: ${rows[4]}`);
+  await waitText(page.getByTestId("amount-in"), "1.000 tUSD8");
   await waitText(page.getByTestId("control-to"), "Importer");
+  await page.getByTestId("control-row").waitFor();
   await waitText(page.getByTestId("receipt-verified"), "re-verified on-chain");
-  step("7b PQ receipt: attestor ML-DSA-65 signature verified in the browser with the network cut");
   await page.getByTestId("verify-attestation").waitFor({ timeout: 60_000 });
   await ctx.setOffline(true);
   await page.getByTestId("verify-attestation").click();
@@ -156,9 +171,9 @@ try {
   await ctx.setOffline(false);
   await shot(page, "receipt");
 
-  step("8 Remedi BL4472: escrow deposit (offline-signed, relayed), verifier ML-DSA failure → refund");
+  step("7 BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification → importer refunded");
   await page.goto(base);
-  await page.getByTestId("bl-input").fill("BL4472");
+  await page.getByTestId("bl-input").fill("BL-4472");
   await waitText(page.getByTestId("state"), "not registered");
   await act(page, "carrier-sign", "Carrier signed document");
   await act(page, "carrier-register", "Registered BL4472");
@@ -168,23 +183,10 @@ try {
   await waitText(page.getByTestId("doc-check"), "Document signature valid");
   await act(page, "importer-sign", "Importer signed");
   await act(page, "importer-relay", "Escrow deposit relayed");
-  await waitText(page.getByTestId("escrow"), "0.2 tUSD8");
+  await waitText(page.getByTestId("escrow"), "0.200 tUSD8");
   await act(page, "verifier-refund", "escrow refunded");
   await waitText(page.getByTestId("state"), "Refunded");
   await shot(page, "remedi-refunded");
-
-  step("9 Reroute: recovery ML-DSA request → approve → 60 s delay → execute");
-  await act(page, "reroute-request", "Reroute requested");
-  await waitText(page.getByTestId("payout"), "FROZEN");
-  await act(page, "reroute-approve", "Reroute approved");
-  await shot(page, "reroute-pending-frozen");
-  for (const [m, p] of [["evm_increaseTime", [61]], ["evm_mine", []]] as const) {
-    await fetch(net.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) });
-  }
-  await act(page, "reroute-execute", "Reroute executed");
-  const np = privateKeyToAccount(k.exporterNew).address;
-  await waitText(page.getByTestId("payout"), `${np.slice(0, 6)}…${np.slice(-4)}`);
-  await shot(page, "reroute-executed");
 
   step("10 PWA: service worker active, app shell cached");
   const sw = await page.evaluate(async () => {

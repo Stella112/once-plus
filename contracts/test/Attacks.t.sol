@@ -344,7 +344,54 @@ contract AttacksTest is Base {
         // there is no cancel function; refund (the only escrow exit) reverts for financed shipments
         vm.expectRevert(abi.encodeWithSelector(OnceSettlement.BadState.selector, State.Financed));
         settlement.refund(id, 0, "", "");
-        (bool ok,) = address(settlement).call(abi.encodeWithSignature("cancel(bytes32)", id));
-        assertFalse(ok);
+        vm.prank(exporter);
+        vm.expectRevert(abi.encodeWithSelector(OnceSettlement.BadState.selector, State.Financed));
+        settlement.cancel(id);
+    }
+
+    function test_attack_cancelWhileClaimOpen() public {
+
+        _openClaim(id);
+        vm.prank(exporter);
+        vm.expectRevert(abi.encodeWithSelector(OnceSettlement.BadState.selector, State.FinancingOpen));
+        settlement.cancel(id);
+    }
+
+    function test_attack_cancelByNonExporter() public {
+
+        vm.prank(importer);
+        vm.expectRevert(OnceSettlement.NotExporter.selector);
+        settlement.cancel(id);
+    }
+
+    function test_cancelUnfinancedRefundsEscrow() public {
+
+        _deposit(id, keccak256("cancel-attempt"));
+        uint256 before = token.balanceOf(importer);
+        vm.prank(exporter);
+        settlement.cancel(id);
+        assertEq(uint8(registry.stateOf(id)), uint8(State.Refunded));
+        assertEq(token.balanceOf(importer), before + registry.getShipment(id).amount);
+        assertEq(settlement.escrowOf(id), 0);
+        // one claim, ever: a cancelled shipment can never be financed
+        vm.prank(exporter);
+        vm.expectRevert();
+        finance.openClaim(id, TARGET, REPAYMENT, uint64(block.timestamp + 30 minutes), 10);
+    }
+
+    function test_contributeRecordsTermsHash() public {
+
+        _openClaim(id);
+        bytes32 h = keccak256("lender A ML-DSA-signed terms");
+        vm.startPrank(lenderA);
+        token.approve(address(finance), 400_000);
+        finance.contribute(id, 400_000, h);
+        vm.stopPrank();
+        assertEq(finance.termsHashOf(id, lenderA), h);
+        vm.startPrank(lenderB);
+        token.approve(address(finance), 1);
+        vm.expectRevert(OnceFinance.BadTerms.selector);
+        finance.contribute(id, 1, bytes32(0));
+        vm.stopPrank();
     }
 }

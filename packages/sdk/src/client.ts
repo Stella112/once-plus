@@ -14,7 +14,16 @@ import { decodeFrames, encodeFrames, FrameDecoder, OfflineStatus, signAuthorizat
 import { finalityStatus } from "./finality.ts";
 import { explainError } from "./errors.ts";
 import { canonicalJson } from "./canonical.ts";
-import { keccak256, stringToBytes } from "viem";
+import { keccak256, parseUnits, stringToBytes } from "viem";
+import { veilDecrypt, veilEncrypt } from "./veil.ts";
+import { FINALITY_LABELS } from "./finality.ts";
+
+/** Amounts: bigint base units, or a decimal tUSD8 string such as "0.70" (6 decimals). */
+export type Amount = bigint | string | number;
+export const toUnits = (a: Amount): bigint => (typeof a === "bigint" ? a : parseUnits(String(a), 6));
+/** What a lender signs with ML-DSA-65 before contributing; its keccak256 is stored on-chain. */
+export interface LenderTerms { v: "once.terms.v1"; chainId: number; finance: Address; shipmentId: Hex; lender: Address; amount: string; target: string; repayment: string; expiry: string }
+export interface SignedTerms { terms: LenderTerms; publicKey: Hex; signature: Hex; termsHash: Hex }
 
 export const STATES = [
   "None", "Registered", "FinancingOpen", "Financed", "Delivered", "Settled", "FinancingExpired", "Refunded", "Disputed", "Defaulted",
@@ -34,6 +43,8 @@ export interface OnceConfig {
   publicClient: PublicClient;
   /** Default wallet for write methods; each call may override with `{ wallet }`. */
   wallet?: WalletClient;
+  /** Relayer REST base URL used by settlement.relay / offline.relay (POST /api/v1/obligations/settle). */
+  relayUrl?: string;
   /** First block to scan for events (deployment block). */
   startBlock?: bigint;
   /** Legacy (type 0) transactions — required on Aevum. Default true. */
@@ -64,7 +75,8 @@ export interface SignedDocument {
 }
 
 export interface RegisterIdentityParams { id: Hex; payout: Address; recoveryPkHash: Hex; approver: Address }
-export interface OpenClaimParams { shipmentId: Hex; target: bigint; repayment: bigint; expiry: bigint; maxContributors: number }
+export interface OpenClaimParams { shipmentId: Hex; target: Amount; repayment: Amount; expiry: bigint; maxContributors: number }
+export interface ClaimInput { shipmentId: Hex; target: Amount; repayment: Amount; expiry?: bigint; maxContributors?: number }
 export interface RefundParams { shipmentId: Hex; sigDeadline: bigint; verifierPublicKey: Hex; verifierSignature: Hex }
 export interface OnceDistribution { index: bigint; recipient: Address; amount: bigint; kind: "Lender" | "FeeReserve" | "Exporter"; logIndex: number }
 export interface OnceReceipt {
@@ -131,7 +143,13 @@ export function createOnce(cfg: OnceConfig) {
       return { message, digest, ecdsaSignature, pqPublicKey: pq.publicKey, pqSignature: await pq.sign(digest) };
     },
     /** Off-line verification against the carrier's ECDSA address and pinned ML-DSA key hash. */
-    async verify(d: SignedDocument, expect: { ecdsaSigner: Address; mldsaPkHash: Hex }) {
+    async verify(d: SignedDocument, expect?: { ecdsaSigner: Address; mldsaPkHash: Hex }) {
+      // without pinned keys, read the carrier's ECDSA signer and ML-DSA key hash from the registry (online)
+      if (!expect) {
+        const c = await documents.carrier(d.message.carrierId);
+        expect = { ecdsaSigner: c.ecdsaSigner, mldsaPkHash: c.mldsaPkHash };
+      }
+      const id = shipmentIdOf(d.message.carrierId, normalizeBl(d.message.blNumber));
       const digest = documentDigest(chainId, A.registry, d.message);
       const signer = await recoverTypedDataAddress({
         domain: registryDomain(chainId, A.registry), types: documentTypes, primaryType: "Document", message: d.message, signature: d.ecdsaSignature,
@@ -139,7 +157,7 @@ export function createOnce(cfg: OnceConfig) {
       const ecdsaOk = signer.toLowerCase() === expect.ecdsaSigner.toLowerCase();
       const keyOk = keccak256(d.pqPublicKey) === expect.mldsaPkHash;
       const pqOk = keyOk && mldsaVerify(d.pqPublicKey, digest, d.pqSignature);
-      return { ecdsaOk, pqOk, digestOk: digest === d.digest, status: ecdsaOk && pqOk ? OfflineStatus.DocumentValid : "Document signature INVALID" };
+      return { id, ecdsaOk, pqOk, digestOk: digest === d.digest, status: ecdsaOk && pqOk ? OfflineStatus.DocumentValid : "Document signature INVALID" };
     },
     prepareRegister: (d: SignedDocument, ciphertextHash: Hex = toHex(0, { size: 32 })) =>
       prep(A.registry, onceRegistryAbi, "registerDocument", [d.message, d.ecdsaSignature, d.pqPublicKey, d.pqSignature, ciphertextHash]),
@@ -151,6 +169,11 @@ export function createOnce(cfg: OnceConfig) {
       const s = await read<{ state: number; version: number; verifyDeadline: bigint; importer: Address; carrierId: Hex; exporterIdentity: Hex; documentHash: Hex; ciphertextHash: Hex; amount: bigint }>(
         A.registry, onceRegistryAbi, "getShipment", [shipmentId]);
       return { ...s, stateName: STATES[s.state] as StateName };
+    },
+    /** Shipment record plus its current BL controller. */
+    async retrieve(shipmentId: Hex) {
+      const [s, controller] = await Promise.all([documents.get(shipmentId), documents.controllerOf(shipmentId)]);
+      return { ...s, shipmentId, controller };
     },
     controllerOf: (shipmentId: Hex) => read<Address>(A.registry, onceRegistryAbi, "controllerOf", [shipmentId]),
     carrier: (carrierId: Hex) => read<{ ecdsaSigner: Address; active: boolean; exists: boolean; mldsaPkHash: Hex }>(A.registry, onceRegistryAbi, "getCarrier", [carrierId]),
@@ -166,6 +189,14 @@ export function createOnce(cfg: OnceConfig) {
       if (await read<boolean>(A.identity, paymentIdentityAbi, "isFrozen", [id])) return null;
       return read<Address>(A.identity, paymentIdentityAbi, "payoutOf", [id]);
     },
+    /** Resolve an identity to where it pays now (null payout while a reroute is pending). */
+    async resolve(id: Hex) {
+      const [rec, frozen, pending] = await Promise.all([identities.get(id), identities.isFrozen(id), identities.pendingReroute(id)]);
+      return { id, exists: rec.exists, payout: frozen ? null : rec.payout, frozen, approver: rec.approver, recoveryPkHash: rec.recoveryPkHash, pendingReroute: pending.active ? pending : null };
+    },
+    /** Start a reroute: the recovery authority signs (ML-DSA-65), payouts freeze; then approveReroute → executeReroute after the delay. */
+    reroute: (p: { id: Hex; newPayout: Address; recovery: PqSigner; sigDeadline?: bigint }, o?: WriteOpts): Promise<TxResult> =>
+      (async () => identities.requestReroute({ ...p, sigDeadline: p.sigDeadline ?? (await now()) + 3600n }, o))(),
     prepareRegister: (p: RegisterIdentityParams): PreparedTx =>
       prep(A.identity, paymentIdentityAbi, "register", [p.id, p.payout, p.recoveryPkHash, p.approver]),
     register: (p: RegisterIdentityParams, o?: WriteOpts): Promise<TxResult> => send(identities.prepareRegister(p), o),
@@ -195,17 +226,46 @@ export function createOnce(cfg: OnceConfig) {
       return lenders.map((lender, i) => ({ lender, amount: amounts[i] }));
     },
     prepareOpenClaim: (p: OpenClaimParams): PreparedTx =>
-      prep(A.finance, onceFinanceAbi, "openClaim", [p.shipmentId, p.target, p.repayment, p.expiry, p.maxContributors]),
-    openClaim: (p: OpenClaimParams, o?: WriteOpts): Promise<TxResult> => send(finance.prepareOpenClaim(p), o),
+      prep(A.finance, onceFinanceAbi, "openClaim", [p.shipmentId, toUnits(p.target), toUnits(p.repayment), p.expiry, p.maxContributors]),
+    /** Open the shipment's one claim. Amounts as "0.70" or base units; expiry defaults to 30 min, max lenders to 10. */
+    async openClaim(p: ClaimInput, o?: WriteOpts): Promise<TxResult> {
+      const expiry = p.expiry ?? (await now()) + 1800n;
+      return send(finance.prepareOpenClaim({ shipmentId: p.shipmentId, target: toUnits(p.target), repayment: toUnits(p.repayment), expiry, maxContributors: p.maxContributors ?? 10 }), o);
+    },
+    /** Claim, contributions and each lender's recorded terms hash. */
+    async inspect(shipmentId: Hex) {
+      const [claim, contributions] = await Promise.all([finance.claim(shipmentId), finance.contributions(shipmentId)]);
+      const terms = await Promise.all(contributions.map((c) => read<Hex>(A.finance, onceFinanceAbi, "termsHashOf", [shipmentId, c.lender])));
+      return { shipmentId, claim, contributions: contributions.map((c, i) => ({ ...c, termsHash: terms[i] })) };
+    },
+    /** Lender signs its financing terms with ML-DSA-65 (off-chain); the hash goes on-chain with the contribution. */
+    async signTerms(p: { shipmentId: Hex; lender: Address; amount: Amount }, pq: PqSigner): Promise<SignedTerms> {
+      const c = await finance.claim(p.shipmentId);
+      const terms: LenderTerms = { v: "once.terms.v1", chainId, finance: A.finance, shipmentId: p.shipmentId, lender: p.lender, amount: toUnits(p.amount).toString(), target: c.target.toString(), repayment: c.repayment.toString(), expiry: c.expiry.toString() };
+      const termsHash = keccak256(stringToBytes(canonicalJson(terms)));
+      return { terms, publicKey: pq.publicKey, signature: await pq.sign(termsHash), termsHash };
+    },
+    verifyTerms: (t: SignedTerms): boolean =>
+      keccak256(stringToBytes(canonicalJson(t.terms))) === t.termsHash && mldsaVerify(t.publicKey, t.termsHash, t.signature),
     prepareApprove: (amount: bigint): PreparedTx => prep(A.tUSD8, tusd8Abi, "approve", [A.finance, amount]),
     approve: (amount: bigint, o?: WriteOpts): Promise<TxResult> => send(finance.prepareApprove(amount), o),
-    prepareContribute: (shipmentId: Hex, amount: bigint): PreparedTx => prep(A.finance, onceFinanceAbi, "contribute", [shipmentId, amount]),
-    /** Approves (if allowance is short) then contributes. */
-    async contribute(shipmentId: Hex, amount: bigint, o: WriteOpts = {}): Promise<TxResult> {
+    prepareContribute: (shipmentId: Hex, amount: Amount, termsHash?: Hex): PreparedTx =>
+      termsHash
+        ? prep(A.finance, onceFinanceAbi, "contribute", [shipmentId, toUnits(amount), termsHash])
+        : prep(A.finance, onceFinanceAbi, "contribute", [shipmentId, toUnits(amount)]),
+    /**
+     * Approves (if allowance is short) then contributes. Either `contribute(shipmentId, amount, opts)` or
+     * `contribute({ shipmentId, amount, terms? }, opts)`; with `terms` (an ML-DSA signer) the lender's signed terms hash is recorded.
+     */
+    async contribute(a: Hex | { shipmentId: Hex; amount: Amount; terms?: PqSigner | SignedTerms }, b?: Amount | WriteOpts, c: WriteOpts = {}): Promise<TxResult & { terms?: SignedTerms }> {
+      const p = typeof a === "string" ? { shipmentId: a, amount: b as Amount } : a;
+      const o = typeof a === "string" ? c : ((b as WriteOpts) ?? {});
+      const amount = toUnits(p.amount);
       const me = walletAddress(o);
+      const signed = p.terms ? ("termsHash" in p.terms ? p.terms : await finance.signTerms({ shipmentId: p.shipmentId, lender: me, amount }, p.terms)) : undefined;
       const allowance = await read<bigint>(A.tUSD8, tusd8Abi, "allowance", [me, A.finance]);
       if (allowance < amount) await send(prep(A.tUSD8, tusd8Abi, "approve", [A.finance, amount]), o);
-      return send(prep(A.finance, onceFinanceAbi, "contribute", [shipmentId, amount]), o);
+      return { ...(await send(finance.prepareContribute(p.shipmentId, amount, signed?.termsHash), o)), terms: signed };
     },
     prepareWithdrawExpired: (shipmentId: Hex): PreparedTx => prep(A.finance, onceFinanceAbi, "withdrawExpired", [shipmentId]),
     withdrawExpired: (shipmentId: Hex, o?: WriteOpts): Promise<TxResult> => send(prep(A.finance, onceFinanceAbi, "withdrawExpired", [shipmentId]), o),
@@ -254,6 +314,18 @@ export function createOnce(cfg: OnceConfig) {
     deposit: (a: SignedAuthorization, o?: WriteOpts) => send(settlement.prepareDeposit(a), o),
     prepareRelease: (shipmentId: Hex) => prep(A.settlement, onceSettlementAbi, "release", [shipmentId]),
     release: (shipmentId: Hex, o?: WriteOpts) => send(settlement.prepareRelease(shipmentId), o),
+    /** Quote the waterfall for a payment (default: the obligation amount): fee, each lender, exporter. */
+    quote: (shipmentId: Hex, amount?: Amount) => settlement.previewWaterfall(shipmentId, amount === undefined ? undefined : toUnits(amount)),
+    /**
+     * Relay a signed authorization and return the settlement receipt. Uses `relayUrl` (the ONCE relayer API)
+     * if configured, else sends with the given/default wallet (anyone can relay; the payee is fixed by the contract).
+     */
+    async relay(a: SignedAuthorization, o: WriteOpts & { relayUrl?: string } = {}): Promise<OnceReceipt> {
+      const url = o.relayUrl ?? cfg.relayUrl;
+      const hash = url ? (await offline.relay(url, a)).hash : (await (a.kind === "once.deposit.v1" ? settlement.deposit(a, o) : settlement.settle(a, o))).hash;
+      if (url) await pc.waitForTransactionReceipt({ hash });
+      return a.kind === "once.deposit.v1" ? ({ shipmentId: a.binding.shipmentId, txHash: hash, blockNumber: 0n, amountIn: BigInt(a.value), via: "Deposited", distributions: [], controlTo: null } as OnceReceipt) : receipts.fromTx(hash);
+    },
     /** Waterfall preview computed locally from on-chain state. */
     async previewWaterfall(shipmentId: Hex, amount?: bigint) {
       const [s, c, fee] = await Promise.all([documents.get(shipmentId), finance.claim(shipmentId), feeBps()]);
@@ -275,6 +347,17 @@ export function createOnce(cfg: OnceConfig) {
       prep(A.settlement, onceSettlementAbi, "refund", [a.shipmentId, a.sigDeadline, a.verifierPublicKey, a.verifierSignature]),
     refund: (a: RefundParams, o?: WriteOpts): Promise<TxResult> =>
       send(prep(A.settlement, onceSettlementAbi, "refund", [a.shipmentId, a.sigDeadline, a.verifierPublicKey, a.verifierSignature]), o),
+    /** Can this obligation be refunded now, and how? */
+    async checkEligibility(shipmentId: Hex) {
+      const [s, escrow] = await Promise.all([documents.get(shipmentId), settlement.escrowOf(shipmentId)]);
+      const t = await now();
+      const stateOk = s.stateName === "Registered" || s.stateName === "FinancingExpired";
+      const reason = !stateOk ? `not refundable in state ${s.stateName} (financed obligations go to dispute)` : escrow === 0n ? "nothing escrowed" : null;
+      const afterDeadline = t > s.verifyDeadline;
+      return { shipmentId, eligible: reason === null, reason, escrow, needs: afterDeadline ? ("nothing (verify deadline passed)" as const) : ("verifier ML-DSA-65 failure attestation" as const), verifyDeadline: s.verifyDeadline };
+    },
+    /** Execute a refund: with the verifier's attestation, or after the verify deadline if none is given. */
+    execute: (a: RefundParams | Hex, o?: WriteOpts): Promise<TxResult> => (typeof a === "string" ? refunds.refundAfterDeadline(a, o) : refunds.refund(a, o)),
     /** Refund after verifyDeadline (no attestation needed). */
     refundAfterDeadline: (shipmentId: Hex, o?: WriteOpts): Promise<TxResult> =>
       send(prep(A.settlement, onceSettlementAbi, "refund", [shipmentId, 0n, "0x", "0x"]), o),
@@ -282,6 +365,12 @@ export function createOnce(cfg: OnceConfig) {
 
   // ------------------------------------------------------------------ obligations (aggregate view + disputes)
   const obligations = {
+    /** An obligation is created when the carrier's signed BL is registered (same as documents.register). */
+    create: (d: SignedDocument, ciphertextHash?: Hex, o?: WriteOpts) => documents.register(d, ciphertextHash, o),
+    inspect: (shipmentId: Hex) => obligations.get(shipmentId),
+    /** Cancel an obligation that never had a financing claim (exporter only). Financed obligations cannot be cancelled. */
+    prepareCancel: (shipmentId: Hex) => prep(A.settlement, onceSettlementAbi, "cancel", [shipmentId]),
+    cancel: (shipmentId: Hex, o?: WriteOpts) => send(obligations.prepareCancel(shipmentId), o),
     async get(shipmentId: Hex) {
       const [shipment, claim, escrow] = await Promise.all([documents.get(shipmentId), finance.claim(shipmentId), settlement.escrowOf(shipmentId)]);
       if (shipment.state === 0) return { shipmentId, exists: false as const };
@@ -349,6 +438,10 @@ export function createOnce(cfg: OnceConfig) {
       }
       return { onchainMatch, pqValid };
     },
+    /** The settlement receipt of a shipment (scans events from the deployment block). */
+    retrieve: (shipmentId: Hex, o?: { fromBlock?: bigint; maxWindows?: number }) => receipts.find(shipmentId, o),
+    /** Canonical JSON export of a receipt (what the attestor signs), optionally with its attestation. */
+    export: (r: OnceReceipt, attestation?: unknown) => canonicalJson(attestation ? { receipt: receiptJson(r), attestation } : receiptJson(r)),
     json: (r: OnceReceipt) => receiptJson(r),
     digest: (r: OnceReceipt): Hex => receiptDigest(r),
   };
@@ -357,8 +450,19 @@ export function createOnce(cfg: OnceConfig) {
   const offline = {
     status: OfflineStatus,
     /** Sign while off-line: all inputs supplied locally (no RPC). */
-    sign: (p: Omit<Parameters<typeof signAuthorization>[0], "chainId" | "token" | "settlement">) =>
-      signAuthorization({ ...p, chainId, token: A.tUSD8, settlement: A.settlement }),
+    /**
+     * Importer signs while off-line (no RPC): an EIP-3009 authorization bound to one obligation.
+     * Amount "1.00" or base units; version defaults to 1, validity to 1 hour from the device clock.
+     */
+    sign: (p: { shipmentId: Hex; amount: Amount; wallet?: WalletClient; version?: number; attemptId?: Hex; validAfter?: bigint; validBefore?: bigint; kind?: SignedAuthorization["kind"] }) => {
+      const wallet = p.wallet ?? cfg.wallet;
+      if (!wallet) throw new Error("importer wallet required");
+      return signAuthorization({
+        wallet, kind: p.kind, chainId, token: A.tUSD8, settlement: A.settlement, shipmentId: p.shipmentId, version: p.version ?? 1,
+        amount: toUnits(p.amount), attemptId: p.attemptId ?? keccak256(stringToBytes(`${p.shipmentId}:${Date.now()}:${Math.random()}`)),
+        validAfter: p.validAfter, validBefore: p.validBefore ?? BigInt(Math.floor(Date.now() / 1000) + 3600),
+      });
+    },
     encode: encodeFrames,
     decode: decodeFrames,
     decoder: () => new FrameDecoder(),
@@ -376,8 +480,15 @@ export function createOnce(cfg: OnceConfig) {
   return {
     chainId, addresses: A, publicClient: pc,
     documents, identities, obligations, finance, settlement, refunds, receipts, offline,
-    crypto: { mldsaVerify },
-    finality: { status: (txHash: Hex) => finalityStatus(pc, txHash) },
+    crypto: {
+      /** Veil: encrypt for permitted parties (X25519 + ML-KEM-768). */
+      encrypt: veilEncrypt,
+      decrypt: veilDecrypt,
+      pqSign: (signer: PqSigner, message: Hex) => signer.sign(message),
+      pqVerify: mldsaVerify,
+      mldsaVerify,
+    },
+    finality: { status: (txHash: Hex) => finalityStatus(pc, txHash), labels: FINALITY_LABELS },
     explainError,
   };
 }

@@ -22,7 +22,7 @@ const DEMO_SEEDS = {
   verifier: process.env.NEXT_PUBLIC_DEMO_VERIFIER_MLDSA_SEED,
 } as const;
 export type Role = keyof typeof DEMO_KEYS;
-export type PqRole = keyof typeof DEMO_SEEDS;
+export type PqRole = keyof typeof DEMO_SEEDS | "lenderA" | "lenderB" | "lenderC";
 export const VEIL_PARTIES = ["exporter", "lenderA", "lenderB", "lenderC", "importer", "verifier"] as const;
 export type VeilParty = (typeof VEIL_PARTIES)[number] | "approver";
 export const ROLE_LABEL: Record<Role, string> = {
@@ -140,6 +140,8 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
   const pqSigners = useMemo(() => {
     const out: Partial<Record<PqRole, PqSigner>> = {};
     for (const [r, s] of Object.entries(DEMO_SEEDS)) if (s) out[r as PqRole] = pqSignerFromSeed(s as Hex);
+    // lenders sign their financing terms with ML-DSA-65; demo keys derived from each lender's testnet demo key
+    for (const r of ["lenderA", "lenderB", "lenderC"] as const) { const k = DEMO_KEYS[r]; if (k) out[r] = pqSignerFromSeed(keccak256(concat([k as Hex, stringToHex("ONCE-TERMS-v1")]))); }
     return out;
   }, []);
 

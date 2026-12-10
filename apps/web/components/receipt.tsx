@@ -43,7 +43,7 @@ function Inner({ shipmentId }: { shipmentId: Hex }) {
       setVerified((await once.receipts.verify(x)).onchainMatch);
     }).catch(() => setR(null));
   }, [once, shipmentId, offline, r]);
-  const finLabel = fin === "Unknown" ? "finality n/a (local fork: no zkEVM batch RPC)" : fin;
+  const finLabel = fin === "Unknown" ? "finality n/a (local fork: no zkEVM batch RPC)" : fin === "ZkVerified" ? "Abelian ZK-verified" : fin;
   const link = (h: Hex, text: string) => (txUrl(h) ? <a href={txUrl(h)!} target="_blank" rel="noreferrer">{text}</a> : <code title="local fork, no explorer">{text}</code>);
   if (r === undefined) return <p>Loading receipt…</p>;
   if (r === null) return <p data-testid="no-receipt">No settlement found for this shipment yet.</p>;
@@ -62,6 +62,7 @@ function Inner({ shipmentId }: { shipmentId: Hex }) {
               <td>{fmt(d.amount)}</td><td>{link(r.txHash, `log #${d.logIndex}`)}</td>
             </tr>
           ))}
+          {r.controlTo && <tr data-testid="control-row"><td>—</td><td>BL control</td><td title={r.controlTo}>{book[r.controlTo.toLowerCase()] ?? r.controlTo}</td><td>ERC-721 moved</td><td>{link(r.txHash, "ControlTransferred")}</td></tr>}
         </tbody>
       </table>
       <section className="attest" data-testid="attestation">
