@@ -176,7 +176,8 @@ Contract tests: 90 passed, plus 4 fork tests against real tUSD8 and the real ML-
 - **ECDSA still signs transactions.** The post-quantum signatures cover the decisions listed above, not gas payment.
 - **Aevum's proofs are slow.** ZK verification of batches can take hours, so "PQ-final" can lag well behind payment.
 - **AI BL reading is advisory**, and it is off unless `LLM_API_KEY` is set.
-- **Not built:** fiat on and off ramps, KYC, real carrier or bank integrations, partial re-pledging, ERC-8441 stealth payroll, SMS relay and the SMS relay (stretch goal).
+- **Not built:** fiat on and off ramps, KYC, real carrier or bank integrations, partial re-pledging, ERC-8441 stealth payroll and the SMS relay (stretch goal).
+- **Post-quantum smart account (T8, experimental):** `OncePQAccount` is an ERC-4337 account that only ML-DSA-65 can authorize. It ran live on Aevum (see EVIDENCE.md). The public bundler times out on its 3.9M-gas validation, so the operation was submitted to EntryPoint directly.
 - **Post-quantum smart account (T8, experimental):** `OncePQAccount` is an ERC-4337 account that only ML-DSA-65 can authorize, and it ran live on Aevum (EVIDENCE.md). The public bundler times out on its 3.9M-gas validation, so the operation was submitted to EntryPoint directly.
 
 ## Setup from zero
