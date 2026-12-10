@@ -22,9 +22,10 @@ const feeReserve = dep.feeReserve ?? W.deployer.address;
 const ev: string[] = [];
 const L = (h: Hex) => `[${h.slice(0, 10)}…](${E}/tx/${h})`;
 
-let metered = (process.env.METERED_ADDRESS ?? dep.contracts.OnceMetered?.address) as Hex | undefined;
+// METERED_DEPLOY=1 deploys a fresh OnceMetered (with verified-tick mode) instead of reusing the recorded one.
+let metered = (process.env.METERED_DEPLOY ? undefined : process.env.METERED_ADDRESS ?? dep.contracts.OnceMetered?.address) as Hex | undefined;
 if (!metered) {
-  const h = await wal(W.deployer).deployContract({ abi, bytecode: art.bytecode.object, args: [ADDR.tUSD8, dep.contracts.PaymentIdentity.address, feeReserve, 100n], type: "legacy", gasPrice });
+  const h = await wal(W.deployer).deployContract({ abi, bytecode: art.bytecode.object, args: [ADDR.tUSD8, dep.contracts.PaymentIdentity.address, dep.contracts.EthActMLDSA65Adapter.address, feeReserve, 100n], type: "legacy", gasPrice });
   const rc = await client.waitForTransactionReceipt({ hash: h });
   metered = rc.contractAddress!;
   console.log(`deployed OnceMetered ${metered} tx ${h}`);
@@ -60,5 +61,6 @@ const deltas: Record<string, string> = {};
 for (const [k, a] of Object.entries(watch)) deltas[k] = formatUnits((await bal(a)) - before[k], 6);
 const el = t1 - t0, gross = (AMT * (el < DUR ? el : DUR)) / DUR, fee = (gross * 100n) / 10_000n;
 const ok = ro.status === "success" && rs.status === "success" && deltas.seller === formatUnits(gross - fee, 6) && deltas.fee === formatUnits(fee, 6) && deltas.payer === formatUnits(-(gross), 6) && g0 === 0n;
+console.log(`METERED_JSON ${JSON.stringify({ metered, id, open: ho, stop: hs, elapsed: Number(el), deltas })}`);
 console.log(`stop ${rs.status} ${E}/tx/${hs} elapsed=${el}s`, deltas, ok ? "METERED PASS" : "METERED CHECK");
 appendFileSync(path.join(repoRoot, "docs", "EVIDENCE.md"), `\n## T6.5: time-metered escrow session (${new Date().toISOString()}, \`pnpm metered:aevum\`)\n\nOnceMetered [${metered}](${E}/address/${metered}) · session \`${id}\` · 120 s at 0.120000 tUSD8 · payer (importer) holds ${g0} tQDAY; the relayer opened it.\n\n${ev.map((x) => `- ${x}\n`).join("")}- open ${L(ho)} (${ro.status}) · stop by the seller's payout after ${el} s (block time) ${L(hs)} (${rs.status})\n- balance deltas: seller ${deltas.seller} · fee reserve ${deltas.fee} · payer ${deltas.payer} (the payer paid ${formatUnits(gross, 6)} and got the unused ${formatUnits(AMT - gross, 6)} back). Expected for ${el} s: gross ${formatUnits(gross, 6)}, fee ${formatUnits(fee, 6)}, seller ${formatUnits(gross - fee, 6)}: **${ok ? "match" : "MISMATCH"}**.\n`);

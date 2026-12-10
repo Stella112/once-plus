@@ -409,6 +409,12 @@ export function createOnce(cfg: OnceConfig) {
         if (m.exists) return std({ recipe: "metered", state: m.closed ? "Closed" : "Open", version: null, claimExists: false, raised: m.amount, target: m.amount,
           expiry: m.startTime + m.duration, payeeIdentity: m.sellerIdentity, details: { payer: m.payer, sellerIdentity: m.sellerIdentity, startTime: m.startTime, duration: m.duration, amount: m.amount } });
       }
+      if (A.metered) {
+        const t = await metered.inspectTicks(id);
+        if (t.exists) return std({ recipe: "metered", state: t.closed ? "Closed" : t.halted ? "Halted" : "Open", version: 1, claimExists: false, raised: t.tickAmount * BigInt(t.ticks),
+          target: t.tickAmount * BigInt(t.ticks), expiry: t.openedAt + BigInt(t.ticks) * t.tickDeadline, payeeIdentity: t.sellerIdentity,
+          details: { mode: "verified-tick", payer: t.payer, sellerIdentity: t.sellerIdentity, tickAmount: t.tickAmount, ticks: t.ticks, released: t.released, halted: t.halted, tickDeadline: t.tickDeadline, verifierPkHash: t.verifierPkHash } });
+      }
       if (A.purchases) {
         const p = await purchases.inspect(id);
         if (p.exists) return std({ recipe: "shared-purchasing", state: p.stateName, version: null, claimExists: true, raised: p.raised, target: p.target, expiry: p.expiry,
@@ -440,6 +446,7 @@ export function createOnce(cfg: OnceConfig) {
   // ------------------------------------------------------------------ metered (recipe 3: time-metered escrow)
   const M = () => { if (!A.metered) throw new Error("OnceMetered is not deployed on this network"); return A.metered; };
   type SignedOpen = { id: Hex; payer: Address; sellerIdentity: Hex; duration: bigint; amount: bigint; auth: { validAfter: bigint; validBefore: bigint; v: number; r: Hex; s: Hex } };
+  type SignedTicks = { id: Hex; payer: Address; sellerIdentity: Hex; tickAmount: bigint; ticks: number; tickDeadline: bigint; verifierPkHash: Hex; auth: { validAfter: bigint; validBefore: bigint; v: number; r: Hex; s: Hex } };
   const metered = {
     async inspect(id: Hex): Promise<{ id: Hex; exists: boolean; payer: Address; sellerIdentity: Hex; startTime: bigint; duration: bigint; amount: bigint; closed: boolean }> {
       const s = await read<{ payer: Address; sellerIdentity: Hex; startTime: bigint; duration: bigint; amount: bigint; closed: boolean }>(M(), onceMeteredAbi, "sessionOf", [id]);
@@ -465,6 +472,37 @@ export function createOnce(cfg: OnceConfig) {
     stop: (id: Hex, w?: WriteOpts) => send(metered.prepareStop(id), w),
     prepareRelease: (id: Hex) => prep(M(), onceMeteredAbi, "release", [id]),
     release: (id: Hex, w?: WriteOpts) => send(metered.prepareRelease(id), w),
+    // ---- verified-tick mode
+    async inspectTicks(id: Hex): Promise<{ id: Hex; exists: boolean; payer: Address; sellerIdentity: Hex; tickAmount: bigint; ticks: number; released: number; halted: boolean; closed: boolean; openedAt: bigint; tickDeadline: bigint; verifierPkHash: Hex }> {
+      const t = await read<{ payer: Address; sellerIdentity: Hex; tickAmount: bigint; ticks: number; released: number; halted: boolean; closed: boolean; openedAt: bigint; tickDeadline: bigint; verifierPkHash: Hex }>(M(), onceMeteredAbi, "tickSessionOf", [id]);
+      return { id, exists: t.payer !== "0x0000000000000000000000000000000000000000", ...t };
+    },
+    /** The payer signs ONE authorization for ticks × tickAmount (to = OnceMetered). tickDeadline = seconds allowed per tick. */
+    async signOpenTicks(p: { id: Hex; sellerIdentity: Hex; tickAmount: Amount; ticks: number; tickDeadline: bigint; verifierPkHash: Hex; wallet: WalletClient; validBefore?: bigint }): Promise<SignedTicks> {
+      const tickAmount = toUnits(p.tickAmount);
+      const payer = p.wallet.account!.address;
+      const nonce = await read<Hex>(M(), onceMeteredAbi, "tickAuthorizationNonce", [p.id, payer, p.sellerIdentity, tickAmount, p.ticks, p.tickDeadline, p.verifierPkHash]);
+      const validBefore = p.validBefore ?? (await now()) + 3600n;
+      const sig = await p.wallet.signTypedData({
+        account: p.wallet.account!, domain: { name: "tUSD8", version: "2", chainId, verifyingContract: A.tUSD8 },
+        types: { ReceiveWithAuthorization: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" }, { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }] },
+        primaryType: "ReceiveWithAuthorization", message: { from: payer, to: M(), value: tickAmount * BigInt(p.ticks), validAfter: 0n, validBefore, nonce },
+      });
+      const { v, r, s } = parseSignature(sig);
+      return { id: p.id, payer, sellerIdentity: p.sellerIdentity, tickAmount, ticks: p.ticks, tickDeadline: p.tickDeadline, verifierPkHash: p.verifierPkHash, auth: { validAfter: 0n, validBefore, v: Number(v), r, s } };
+    },
+    prepareOpenTicks: (o: SignedTicks) => prep(M(), onceMeteredAbi, "openTicks", [o.id, o.payer, o.sellerIdentity, o.tickAmount, o.ticks, o.tickDeadline, o.verifierPkHash, o.auth]),
+    openTicks: (o: SignedTicks, w?: WriteOpts) => send(metered.prepareOpenTicks(o), w),
+    /** EIP-712 digest the verifier ML-DSA-signs: Tick (accept) or TickFail (fail). */
+    tickDigest: (id: Hex, index: number, sigDeadline: bigint, fail = false) => read<Hex>(M(), onceMeteredAbi, fail ? "tickFailDigest" : "tickDigest", [id, index, sigDeadline]),
+    prepareReleaseTick: (p: { id: Hex; index: number; sigDeadline: bigint; verifierPk: Hex; verifierSig: Hex }) =>
+      prep(M(), onceMeteredAbi, "releaseTick", [p.id, p.index, p.sigDeadline, p.verifierPk, p.verifierSig]),
+    releaseTick: (p: { id: Hex; index: number; sigDeadline: bigint; verifierPk: Hex; verifierSig: Hex }, w?: WriteOpts) => send(metered.prepareReleaseTick(p), { gas: 6_000_000n, ...w }),
+    prepareHalt: (p: { id: Hex; index: number; sigDeadline: bigint; verifierPk: Hex; verifierSig: Hex }) =>
+      prep(M(), onceMeteredAbi, "halt", [p.id, p.index, p.sigDeadline, p.verifierPk, p.verifierSig]),
+    halt: (p: { id: Hex; index: number; sigDeadline: bigint; verifierPk: Hex; verifierSig: Hex }, w?: WriteOpts) => send(metered.prepareHalt(p), { gas: 6_000_000n, ...w }),
+    prepareRefundRemaining: (id: Hex) => prep(M(), onceMeteredAbi, "refundRemaining", [id]),
+    refundRemaining: (id: Hex, w?: WriteOpts) => send(metered.prepareRefundRemaining(id), w),
   };
 
   // shared EIP-3009 signing for recipe contracts (to = the recipe contract; nonce read from it)

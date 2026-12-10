@@ -43,7 +43,7 @@ contract Deploy is Script {
         );
         registry.setModules(address(finance), address(settlement));
         // recipes 3-5 on the same identity, token and fee reserve
-        new OnceMetered(TUSD8, address(identity), deployer, FEE_BPS);
+        new OnceMetered(TUSD8, address(identity), address(adapter), deployer, FEE_BPS);
         new OncePurchases(TUSD8, address(identity), deployer, FEE_BPS);
         new OnceMilestones(TUSD8, address(identity), address(adapter), deployer, FEE_BPS);
         registry.addCarrier(CARRIER_ID, vm.addr(vm.envUint("CARRIER_PK")), vm.envBytes32("CARRIER_MLDSA_PK_HASH"));

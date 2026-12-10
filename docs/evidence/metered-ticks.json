@@ -1,0 +1,36 @@
+{
+  "contract": "0x4c704d34857e569e92edfaba9a40e3947f9f9499",
+  "id": "0xb6dd712c1a284a301195962e086eed6c7251c22c132904354274972e50ccf06d",
+  "ticks": 5,
+  "tickAmount": "10000",
+  "payerTQday": "0",
+  "txs": {
+    "open": {
+      "hash": "0xc6c63b8a81b5ee3c4ae482dfcc2020fa314a87153395ee03cac5a53e77d1f166",
+      "gasUsed": "244269"
+    },
+    "release0": {
+      "hash": "0x42e4138e0d53410c826f402547f65a2b0d55dbd300abd785f9a202cd43d6f78f",
+      "gasUsed": "3888319"
+    },
+    "release1": {
+      "hash": "0x0af619fc660161c5d6d7c4ce18e3ea7f8b75e4a90c29a1030123397659bfee18",
+      "gasUsed": "3889170"
+    },
+    "halt": {
+      "hash": "0x86829d8ab99cbd8fb6933ab0ebe57f2ae6a78291a23e80947931cf5e46b39ced",
+      "gasUsed": "3830150"
+    },
+    "refund": {
+      "hash": "0x981ee647f2b55f9ee1dd2ef1fdc641139196ed2c7c778986f6862e09d2ed0985",
+      "gasUsed": "58544"
+    }
+  },
+  "deltas": {
+    "seller": "0.0198",
+    "fee": "0.0002",
+    "payer": "-0.02"
+  },
+  "ok": true,
+  "at": "2026-12-10T19:19:33.713Z"
+}

@@ -35,9 +35,10 @@
       "block": 5358625
     },
     "OnceMetered": {
-      "address": "0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3",
-      "tx": "0x4126afe3d09bfb87523b783e5d8e311f7e888331a2aec5973408c7cc382a1cf7",
-      "block": 5358639
+      "address": "0x4c704d34857e569e92edfaba9a40e3947f9f9499",
+      "tx": "0x49364599b675a11dab91256329642db40e27cf845f5b9a53c8a0889f29f7135b",
+      "block": 5361099,
+      "note": "time mode + verified-tick mode"
     },
     "OncePurchases": {
       "address": "0x968808bdc5ee7f7b347b6fc2a018db3de49d6ad2",
@@ -48,6 +49,12 @@
       "address": "0x5995e457fc16c08a70cfbd1d9b2e19c088fd78da",
       "tx": "0xcaaec279f678b805858ab3f5dbfc171098fff426b3813021ffc5e847b666d955",
       "block": 5358652
+    },
+    "OnceMeteredV1": {
+      "address": "0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3",
+      "tx": "0x4126afe3d09bfb87523b783e5d8e311f7e888331a2aec5973408c7cc382a1cf7",
+      "block": 5358639,
+      "note": "superseded 2026-12-10 by the OnceMetered with verified-tick mode; time-mode session evidence remains valid"
     }
   },
   "allTxs": [

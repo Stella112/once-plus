@@ -12,7 +12,7 @@ contract OnceMeteredTest is Base {
 
     function setUp() public override {
         super.setUp();
-        metered = new OnceMetered(address(token), address(identity), feeReserve, FEE_BPS);
+        metered = new OnceMetered(address(token), address(identity), address(pqv), feeReserve, FEE_BPS);
     }
 
     function _sig(uint256 key, bytes32 id, uint64 dur, uint256 amt, uint256 vb) internal view returns (uint8 v, bytes32 r, bytes32 s) {

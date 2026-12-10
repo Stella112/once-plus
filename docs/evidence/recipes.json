@@ -5,17 +5,17 @@
   "runs": [
     {
       "recipe": "metered",
-      "title": "Recipe 3 · Metered payments (120 s session, stopped after 56 s)",
-      "id": "0x002728709b02d205b986204fe565d4ee7b27cb6720b135fd862aee7a9b19e6ee",
+      "title": "Recipe 3 · Metered payments, time mode (120 s session, stopped after 55 s)",
+      "id": "0x865db601bc897c2addd64a0d39988f2f1634652d0aecd066e9253edc1a3c9638",
       "steps": [
         {
           "action": "open (importer EIP-3009 authorization, relayed)",
-          "hash": "0x16e97f85335830953c2623c8b98033b74740601e63c67badcf5ea15ebe8a5348",
+          "hash": "0x39fc1322bc01f94ee18e79400d85dad69084d436d5d4009568907b82d9e16e2f",
           "status": "success"
         },
         {
           "action": "stop by the seller's payout",
-          "hash": "0xed2edfba2b8f5b7df2db69fb66b4d9d6c79b80dc206576ffd0d97470a3979ca0",
+          "hash": "0x7c413497b506fafaec5c0d269ff8c2800a6921a4ae284bd7ca29dc9bfcb84e78",
           "status": "success"
         }
       ],
@@ -23,20 +23,69 @@
         {
           "label": "Fee reserve (1%)",
           "recipient": "0x98bFeF1197609986F565bEC63c649017826812AD",
-          "amount": "560"
+          "amount": "550"
         },
         {
-          "label": "Seller (exporter identity payout)",
+          "label": "Seller (payout identity)",
           "recipient": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
-          "amount": "55440"
+          "amount": "54450"
         },
         {
-          "label": "Refunded to payer (unused time)",
+          "label": "Refund to payer",
           "recipient": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
-          "amount": "64000"
+          "amount": "65000"
         }
       ],
       "note": "Balance deltas read on-chain by pnpm metered:aevum: seller +0.05544, fee +0.00056, payer −0.056 of 0.120 escrowed. Checks: match."
+    },
+    {
+      "recipe": "metered",
+      "title": "Recipe 3 · Metered payments, verified-tick mode (5 ticks × 0.01; ticks 1–2 pass, tick 3 fails)",
+      "id": "0xb6dd712c1a284a301195962e086eed6c7251c22c132904354274972e50ccf06d",
+      "steps": [
+        {
+          "action": "open (one authorization, relayed)",
+          "hash": "0xc6c63b8a81b5ee3c4ae482dfcc2020fa314a87153395ee03cac5a53e77d1f166",
+          "status": "success"
+        },
+        {
+          "action": "tick 1 released (verifier ML-DSA, on-chain)",
+          "hash": "0x42e4138e0d53410c826f402547f65a2b0d55dbd300abd785f9a202cd43d6f78f",
+          "status": "success"
+        },
+        {
+          "action": "tick 2 released",
+          "hash": "0x0af619fc660161c5d6d7c4ce18e3ea7f8b75e4a90c29a1030123397659bfee18",
+          "status": "success"
+        },
+        {
+          "action": "tick 3 failed (halt)",
+          "hash": "0x86829d8ab99cbd8fb6933ab0ebe57f2ae6a78291a23e80947931cf5e46b39ced",
+          "status": "success"
+        },
+        {
+          "action": "refund of the rest",
+          "hash": "0x981ee647f2b55f9ee1dd2ef1fdc641139196ed2c7c778986f6862e09d2ed0985",
+          "status": "success"
+        }
+      ],
+      "payouts": [
+        {
+          "label": "Fee reserve (1%)",
+          "recipient": "0x98bFeF1197609986F565bEC63c649017826812AD",
+          "amount": "200"
+        },
+        {
+          "label": "Seller (payout identity)",
+          "recipient": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+          "amount": "19800"
+        },
+        {
+          "label": "Refund to payer",
+          "recipient": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+          "amount": "30000"
+        }
+      ]
     },
     {
       "recipe": "shared-purchasing",

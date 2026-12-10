@@ -198,3 +198,18 @@ Each run: fresh shipment 0.05 tUSD8, one claim (0.035, repay 0.03675) funded by 
 | 3 | `0xcf31d7c1…` | [0x5bc9e8e0…](https://explorer-test.qday.info/tx/0x5bc9e8e040d803c282ab7f1f912b1fb25e05336223826cf266111ebb5297c49f) | [0x98c18154…](https://explorer-test.qday.info/tx/0x98c18154d54130a110019f836b602f59e4fea33d2138a3e698e8cee42a0178a3) | [0xd74def90…](https://explorer-test.qday.info/tx/0xd74def9023b65d731ded101690e66d814cb62b44f8e4062c5b73709634e61ca0) | 5359440 | 0 / 0 | complete |
 | 4 | `0xc84fedaf…` | [0x504cd7b6…](https://explorer-test.qday.info/tx/0x504cd7b6ce14c6436627c27161be981812404b328ddaf12725fd49e3e111f914) | [0x0786700a…](https://explorer-test.qday.info/tx/0x0786700a264f8b0da3bd70000e7a337b44ca3a4dcf6301071c2b21378d14bcb2) | [0x6baee82e…](https://explorer-test.qday.info/tx/0x6baee82e01c1a017a064afe2a937e9c86ee4afd8753b557b92cbb5457a34bdaa) | 5359535 | 0 / 0 | complete |
 | 5 | `0x02674a27…` | [0x362ca38b…](https://explorer-test.qday.info/tx/0x362ca38b6e60ec52f8a7d145e2005ed50d122e805cca3b6eae95eb9d3e4b0cdd) | [0xa1865a8b…](https://explorer-test.qday.info/tx/0xa1865a8b3b44dd519cc92c7046d4d35520ec2f545be3ff4f13424f7768869435) | [0x8deb6e65…](https://explorer-test.qday.info/tx/0x8deb6e65dd6d67f6de4798f45df9db8673a40e88e60d3f24207843205b20121f) | 5359653 | 0 / 0 | complete |
+
+## T6.5: time-metered escrow session (2026-12-10T19:18:15.309Z, `pnpm metered:aevum`)
+
+OnceMetered [0x4c704d34857e569e92edfaba9a40e3947f9f9499](https://explorer-test.qday.info/address/0x4c704d34857e569e92edfaba9a40e3947f9f9499) · session `0x865db601bc897c2addd64a0d39988f2f1634652d0aecd066e9253edc1a3c9638` · 120 s at 0.120000 tUSD8 · payer (importer) holds 0 tQDAY; the relayer opened it.
+
+- deploy OnceMetered [0x49364599…](https://explorer-test.qday.info/tx/0x49364599b675a11dab91256329642db40e27cf845f5b9a53c8a0889f29f7135b)
+- open [0x39fc1322…](https://explorer-test.qday.info/tx/0x39fc1322bc01f94ee18e79400d85dad69084d436d5d4009568907b82d9e16e2f) (success) · stop by the seller's payout after 55 s (block time) [0x7c413497…](https://explorer-test.qday.info/tx/0x7c413497b506fafaec5c0d269ff8c2800a6921a4ae284bd7ca29dc9bfcb84e78) (success)
+- balance deltas: seller 0.05445 · fee reserve 0.00055 · payer -0.055 (the payer paid 0.055 and got the unused 0.065 back). Expected for 55 s: gross 0.055, fee 0.00055, seller 0.05445: **match**.
+
+## T6.5: verified-tick session (2026-12-10T19:19:33.791Z, `tools/metered/ticks.ts`)
+
+OnceMetered [0x4c704d34857e569e92edfaba9a40e3947f9f9499](https://explorer-test.qday.info/address/0x4c704d34857e569e92edfaba9a40e3947f9f9499) · session `0xb6dd712c1a284a301195962e086eed6c7251c22c132904354274972e50ccf06d` · 5 ticks × 0.010000 tUSD8 · payer holds 0 tQDAY; the relayer submitted everything.
+
+- open [0xc6c63b8a…](https://explorer-test.qday.info/tx/0xc6c63b8a81b5ee3c4ae482dfcc2020fa314a87153395ee03cac5a53e77d1f166) · tick 0 released [0x42e4138e…](https://explorer-test.qday.info/tx/0x42e4138e0d53410c826f402547f65a2b0d55dbd300abd785f9a202cd43d6f78f) (ML-DSA checked on-chain, gas 3888319) · tick 1 released [0x0af619fc…](https://explorer-test.qday.info/tx/0x0af619fc660161c5d6d7c4ce18e3ea7f8b75e4a90c29a1030123397659bfee18) · tick 2 failed (halt) [0x86829d8a…](https://explorer-test.qday.info/tx/0x86829d8ab99cbd8fb6933ab0ebe57f2ae6a78291a23e80947931cf5e46b39ced) · refund [0x981ee647…](https://explorer-test.qday.info/tx/0x981ee647f2b55f9ee1dd2ef1fdc641139196ed2c7c778986f6862e09d2ed0985)
+- balance deltas: seller 0.0198 · fee reserve 0.0002 · payer -0.02 (paid 0.050000, refunded 0.030000). Expected seller 0.019800, fee 0.000200: **match**.
