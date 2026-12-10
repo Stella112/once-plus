@@ -126,3 +126,12 @@
 - **Context:** Veil needs each party's public X25519 and ML-KEM-768 keys. The attestor must sign receipts without holding user funds.
 - **Decision:** A Veil public key is exchanged off-chain, like any trade-document contact detail. The demo derives each party's Veil keys in the browser from that party's own demo secret (HKDF-separated), and nothing secret leaves the browser. The KEK is HKDF-SHA-256 over (X25519 ss ‖ ML-KEM ss), with a salt bound to the ephemeral key, the KEM ciphertext and the recipient key, and info bound to the party label. The content and the wrapped keys use AES-256-GCM, with AAD. `/api/v1/veil/:hash` is a content-addressed store: the server recomputes the hash and cannot decrypt. The attestor signs `keccak256(canonical receipt JSON)` once per receipt. PQ-final is computed by the client as a valid signature plus a ZkVerified batch, never taken on the server's word. The server reads only `RELAYER_PK` and `ATTESTOR_MLDSA_SEED` from the root .env, by name.
 - **Consequence:** If either the X25519 or the ML-KEM secret leaks alone, decryption still fails (tested). The attestor key is trust-on-first-use unless `NEXT_PUBLIC_ATTESTOR_PK_HASH` pins it. The hash is published here and in EVIDENCE.md.
+
+## ADR-015 — Agents act only under signed mandates
+MCP write tools require an ML-DSA-65-signed mandate (scope, maxAmount, expiry, chainId, principal) from a trusted key; the relayer never holds spending keys — the importer still signs the EIP-3009 authorization.
+
+## ADR-016 — AI document reading is advisory
+Extraction proposes fields; the carrier applies and checks them before signing. Off unless LLM_API_KEY is set. Nothing is stored server-side.
+
+## ADR-017 — ERC-8004 registration is human-gated
+A public write to a shared registry; `--send` only after explicit approval.

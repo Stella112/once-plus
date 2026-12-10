@@ -141,3 +141,36 @@ Next: T1 contracts (Foundry init, OZ v5.0.2, shanghai).
 3. **Fund** DEPLOYER `0x98bFeF1197609986F565bEC63c649017826812AD` with ≥ 1.5 tQDAY and
    IMPORTER `0x1AD4e5a6831F5729119A50A57846664b39B36Ea4` with ≥ 1.9 tUSD8 (https://faucet.qday.info
    or Discord `/faucet`). T2 then splits these to the other wallets (transfers shown for approval first).
+
+## T6 — Agents, MCP, webhooks, ERC-8004, AI reading — gate PASS (2026-12-10)
+
+- MCP server (packages/mcp, @modelcontextprotocol/sdk 1.32.2): 6 tools; writes only under ML-DSA-signed mandates {scope,maxAmount,expiry}, ledgered by mandateHash.
+- Indexer + ML-DSA-signed webhooks (packages/indexer): claim.funded, settlement.confirmed, settlement.pq_final (only at ZkVerified), reroute.*, refund.executed.
+- ERC-8004: SDK ABI from the spec, all selectors verified in Aevum registry bytecode; `pnpm erc8004:plan` prepares register(agentURI). **Not sent — awaiting human OK.**
+- AI BL reading: POST /api/v1/documents/extract, advisory only, Claude (claude-opus-5-5, structured output) only if LLM_API_KEY set; 501 → manual form otherwise. Live call not exercised (no key).
+- Fix: getBlockNumber cacheTime 0 in SDK receipts.find and indexer (stale "latest").
+
+```
+[1] tools: verify_obligation, get_claim, get_receipt, request_financing, prepare_settlement, relay_authorized_settlement
+[2] read verify_obligation MCP1 → state Delivered, amount 300000, last verified block 5341168
+[3] prepare request_financing (mandate 0x3eb9c7ac…) → unsigned tx signed by exporter → claim target 350000, open
+[4] prepare prepare_settlement → typed data (value 300000, nonce 0xce7b2f39…), importer signed locally
+[5] relay_authorized_settlement → Payment confirmed tx 0x2337455387… FeeReserve=3000 Exporter=297000
+[6] read get_receipt → 2 distributions, digest 0xe98d4f5339…
+[7] refused: over=OverLimit expired=Expired scope=OutOfScope untrusted=UntrustedKey forged=BadSignature
+    {"at":"2026-12-10T08:10:25.653Z","tool":"prepare_settlement","outcome":"refused","code":"OverLimit","mandateHash":"0xd3093291d473c705a2b150cf12e6b75af0fc204ab18f0506a50ab9d5140ef5a3"}
+    {"at":"2026-12-10T08:10:25.715Z","tool":"prepare_settlement","outcome":"refused","code":"Expired","mandateHash":"0xdaa4b869801a76a08c6fa6de1ce8a9fc7f3c5161a77db8e0c7156d758aafc1bb"}
+    {"at":"2026-12-10T08:10:25.772Z","tool":"request_financing","outcome":"refused","code":"OutOfScope","mandateHash":"0x0b1834740f1cecbfb25fa70b90170745f145c5146118fe9e64a363bd2011ba2b"}
+    {"at":"2026-12-10T08:10:25.830Z","tool":"prepare_settlement","outcome":"refused","code":"UntrustedKey","mandateHash":"0xf2cdd489458bc58c94d4870ec3ad9ea6e79ddcaa3f5ceee72436a1705c7a2af1"}
+    {"at":"2026-12-10T08:10:25.865Z","tool":"prepare_settlement","outcome":"refused","code":"BadSignature","mandateHash":"0x215b6aced1678683c0c66c8ce309af83a38653ea2098e23effe718f144444f08"}
+MCP DEMO PASS
+packages/sdk test:  Test Files  3 passed (3)
+packages/sdk test:       Tests  28 passed (28)
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @once/mcp@ test: `vitest run`
+packages/sdk test:  Test Files  3 passed (3)
+packages/sdk test:       Tests  28 passed (28)
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  5 passed (5)
+packages/indexer test:  Test Files  1 passed (1)
+packages/indexer test:       Tests  3 passed (3)
+```

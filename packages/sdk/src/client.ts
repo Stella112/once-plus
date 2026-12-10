@@ -324,7 +324,7 @@ export function createOnce(cfg: OnceConfig) {
     },
     /** Find the settlement tx for a shipment by scanning ≤1,000-block windows from startBlock. */
     async find(shipmentId: Hex, o: { fromBlock?: bigint; maxWindows?: number } = {}): Promise<OnceReceipt | null> {
-      const latest = await pc.getBlockNumber();
+      const latest = await pc.getBlockNumber({ cacheTime: 0 });
       let from = o.fromBlock ?? startBlock;
       const events = onceSettlementAbi.filter((x) => x.type === "event" && (x.name === "Settled" || x.name === "Released"));
       for (let i = 0; from <= latest && i < (o.maxWindows ?? 500); i++) {

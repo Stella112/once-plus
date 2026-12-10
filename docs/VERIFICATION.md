@@ -153,3 +153,8 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 | Kernel v3.1 on Aevum | UNVERIFIED | T8 |
 | `eth_getLogs` 1,000-block cap | Verified by docs only | T3 (SDK test that a 1,001-block range errors) |
 | `docs/idea-forge/2026-12-10-once-plus-brief.md` | **MISSING from repo** | Human to commit (see STATUS) |
+
+## T6
+- @modelcontextprotocol/sdk 1.32.2 (MIT) — registerTool / StdioClientTransport used as documented; mcp:demo PASS.
+- ERC-8004 Identity Registry (eips.ethereum.org/EIPS/eip-8004, Draft 2025-08-13): proxy 0xF45E7f39…36Be → impl 0x57f5b243…5934 (no verified source). All spec function selectors + Registered/URIUpdated/MetadataSet topics found in impl bytecode; name()=AgentIdentity, symbol()=AGENT. Status: REPORTED→VERIFIED (selectors), registration untested.
+- @anthropic-ai/sdk 1.19.0: messages.parse + zodOutputFormat per bundled claude-api docs; compiles; 501 path tested; live extraction UNVERIFIED (no LLM_API_KEY).

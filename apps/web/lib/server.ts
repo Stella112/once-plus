@@ -12,11 +12,11 @@ const network = process.env.ONCE_NETWORK === "local" ? "local" : "aevum";
 const rpcUrl = network === "local" ? (process.env.ONCE_LOCAL_RPC_URL ?? "http://127.0.0.1:8545") : (process.env.AEVUM_RPC_URL ?? "https://rpc-test.qday.info");
 
 /**
- * Server secrets, by name only: RELAYER_PK (gas) and ATTESTOR_MLDSA_SEED (receipt attestations).
+ * Server secrets, by name only: RELAYER_PK (gas), ATTESTOR_MLDSA_SEED (receipt attestations), LLM_API_KEY (optional BL reading).
  * Process env wins (used by the local-fork e2e); otherwise these two names are read from the repo-root .env.
  * No other value from .env is loaded into this process.
  */
-function serverSecret(name: "RELAYER_PK" | "ATTESTOR_MLDSA_SEED"): string | undefined {
+export function serverSecret(name: "RELAYER_PK" | "ATTESTOR_MLDSA_SEED" | "LLM_API_KEY"): string | undefined {
   if (process.env[name]) return process.env[name];
   if (network !== "aevum") return undefined;
   const f = path.join(repoRoot, ".env");

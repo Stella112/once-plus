@@ -10,3 +10,5 @@ export * from "./abi.ts";
 export * from "./networks.ts";
 export * from "./veil.ts";
 export * from "./attest.ts";
+export * from "./agents.ts";
+export * from "./erc8004.ts";

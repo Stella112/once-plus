@@ -15,3 +15,5 @@ deployments/local.json
 apps/web/next-env.d.ts
 apps/web/*.tsbuildinfo
 apps/web/.next-e2e
+data/indexer
+data/mandates

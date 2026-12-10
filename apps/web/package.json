@@ -10,6 +10,7 @@
     "e2e": "tsx e2e/demo.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
     "@once/sdk": "workspace:*",
     "dotenv": "18.0.10",
     "next": "16.5.1",

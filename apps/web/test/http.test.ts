@@ -24,3 +24,14 @@ describe("api helpers", () => {
     expect(authSchema.safeParse({ from: "0x" + "1".repeat(40) }).success).toBe(false);
   });
 });
+
+describe("AI document reading", () => {
+  it("is off (501, manual form) without LLM_API_KEY", async () => {
+    delete process.env.LLM_API_KEY;
+    process.env.ONCE_NETWORK = "local";
+    const { POST } = await import("../app/api/v1/documents/extract/route");
+    const r = await POST(new Request("http://x/api/v1/documents/extract", { method: "POST", body: new FormData() }));
+    expect(r.status).toBe(501);
+    expect(await r.json()).toMatchObject({ enabled: false });
+  });
+});

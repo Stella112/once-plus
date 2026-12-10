@@ -82,7 +82,16 @@ export function ObligationHeader() {
 
 // ------------------------------------------------------------------ carrier
 export function CarrierPanel() {
-  const { once, dep, bl, wallet, pq, address, run, saveDoc, docs, veil, veils, saveVeil } = useOnce();
+  const { once, dep, bl, setBl, wallet, pq, address, run, saveDoc, docs, veil, veils, saveVeil } = useOnce();
+  const [ai, setAi] = useState<{ fields?: Record<string, string | string[]>; msg: string } | null>(null);
+  const readWithAi = async (file: File) => {
+    setAi({ msg: "Reading document…" });
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await fetch("/api/v1/documents/extract", { method: "POST", body: fd }).catch(() => null);
+    const j = r ? ((await r.json()) as { fields?: Record<string, string | string[]>; message?: string; error?: string; notice?: string }) : null;
+    setAi(j?.fields ? { fields: j.fields, msg: j.notice ?? "Advisory only." } : { msg: j?.message ?? j?.error ?? "AI reading unavailable. Use the manual form." });
+  };
   const { id, o } = useObligation();
   const isRemedi = normalizeBl(bl || "X") === "BL4472";
   const [amount, setAmount] = useState(isRemedi ? "0.2" : "1");
@@ -112,6 +121,18 @@ export function CarrierPanel() {
         <label>Cargo <input value={cargo} onChange={(e) => setCargo(e.target.value)} /></label>
         <label>Invoice (tUSD8) <input data-testid="doc-amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       </div>
+      <div className="row ai">
+        <label className="link">AI read BL (advisory) <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" data-testid="ai-file" onChange={(e) => e.target.files?.[0] && readWithAi(e.target.files[0])} /></label>
+      </div>
+      {ai && (
+        <div className="muted" data-testid="ai-result">
+          <p>{ai.msg}</p>
+          {ai.fields && <>
+            <pre>{Object.entries(ai.fields).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") || "—" : v || "—"}`).join("\n")}</pre>
+            <button type="button" className="link" onClick={() => { const fl = ai.fields!; if (fl.blNumber) setBl(String(fl.blNumber)); if (fl.cargo) setCargo(String(fl.cargo)); if (fl.amount) setAmount(String(fl.amount)); }}>Apply to form (then check every field)</button>
+          </>}
+        </div>
+      )}
       <div className="row">
         <Btn testId="carrier-sign" onClick={sign}>Sign document</Btn>
         <Btn testId="carrier-register" disabled={!signed || !!o} onClick={() => run(`Registered ${n} (Veil ciphertextHash on-chain)`, async () => {

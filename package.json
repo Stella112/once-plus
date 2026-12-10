@@ -19,6 +19,8 @@
     "deploy:aevum": "pnpm --filter @once/tools deploy:aevum",
     "demo:aevum": "pnpm --filter @once/tools demo:aevum",
     "sdk:e2e": "pnpm --filter @once/sdk exec tsx scripts/e2e.ts",
-    "web:e2e": "pnpm --filter @once/web e2e"
+    "web:e2e": "pnpm --filter @once/web e2e",
+    "mcp:demo": "pnpm --filter @once/mcp exec tsx scripts/client-demo.ts",
+    "erc8004:plan": "pnpm --filter @once/tools exec tsx erc8004/register.ts"
   }
 }
