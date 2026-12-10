@@ -8,3 +8,5 @@ export * from "./finality.ts";
 export * from "./errors.ts";
 export * from "./abi.ts";
 export * from "./networks.ts";
+export * from "./veil.ts";
+export * from "./attest.ts";

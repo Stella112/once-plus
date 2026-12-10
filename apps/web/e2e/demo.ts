@@ -20,7 +20,7 @@ const net = await startLocal(8545);
 const k = net.keys;
 const env = {
   ...process.env,
-  NEXT_DIST_DIR: ".next-e2e", ONCE_NETWORK: "local", ONCE_LOCAL_RPC_URL: net.url, RELAYER_PK: k.relayer,
+  NEXT_DIST_DIR: ".next-e2e", ONCE_NETWORK: "local", ONCE_LOCAL_RPC_URL: net.url, RELAYER_PK: k.relayer, ATTESTOR_MLDSA_SEED: net.seeds.attestor,
   NEXT_PUBLIC_DEMO_CARRIER_PK: k.carrier, NEXT_PUBLIC_DEMO_EXPORTER_PK: k.exporter, NEXT_PUBLIC_DEMO_EXPORTER_NEW_PK: k.exporterNew,
   NEXT_PUBLIC_DEMO_LENDER_A_PK: k.lenderA, NEXT_PUBLIC_DEMO_LENDER_B_PK: k.lenderB, NEXT_PUBLIC_DEMO_LENDER_C_PK: k.lenderC,
   NEXT_PUBLIC_DEMO_IMPORTER_PK: k.importer, NEXT_PUBLIC_DEMO_ROUTE_APPROVER_PK: k.approver,
@@ -89,6 +89,7 @@ try {
   await page.getByTestId("doc-qr").waitFor();
   await act(page, "carrier-register", "Registered BL4471");
   await waitText(page.getByTestId("state"), "Registered");
+  await waitText(page.getByTestId("veil-sealed"), "exporter, lenderA, lenderB, lenderC, importer, verifier");
   await shot(page, "registered");
 
   step("2 exporter opens the claim; a second claim is rejected");
@@ -128,6 +129,15 @@ try {
   await waitText(page.getByTestId("state"), "Settled");
   await shot(page, "payment-confirmed");
 
+  step("6b Veil: importer and lender A decrypt the BL contents; the route approver (not a party) cannot");
+  for (const p of ["importer", "lenderA"]) {
+    await page.getByTestId(`veil-open-${p}`).click();
+    await waitText(page.getByTestId(`veil-view-${p}`), "consignee: Rotterdam Foods BV");
+  }
+  await page.getByTestId("veil-open-approver").click();
+  await waitText(page.getByTestId("veil-view-approver"), "not a party");
+  await shot(page, "veil-party-vs-non-party");
+
   step("7 receipt page");
   await page.getByTestId("importer-receipt").click();
   await page.getByTestId("receipt").waitFor({ timeout: 60_000 });
@@ -137,6 +147,13 @@ try {
   await waitText(page.getByTestId("amount-in"), "1 tUSD8");
   await waitText(page.getByTestId("control-to"), "Importer");
   await waitText(page.getByTestId("receipt-verified"), "re-verified on-chain");
+  step("7b PQ receipt: attestor ML-DSA-65 signature verified in the browser with the network cut");
+  await page.getByTestId("verify-attestation").waitFor({ timeout: 60_000 });
+  await ctx.setOffline(true);
+  await page.getByTestId("verify-attestation").click();
+  await waitText(page.getByTestId("attestation-result"), "receipt signature valid (verified locally, no network)");
+  await waitText(page.getByTestId("pq-final"), "not PQ-final yet");
+  await ctx.setOffline(false);
   await shot(page, "receipt");
 
   step("8 Remedi BL4472: escrow deposit (offline-signed, relayed), verifier ML-DSA failure → refund");

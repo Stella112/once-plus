@@ -76,3 +76,14 @@ Step 3 receipt status: `false` (mined, reverted, 42,651 gas: `BadState(Financing
 ## Source verification (Blockscout, `forge verify-contract --verifier blockscout`, 2026-12-10)
 
 All five contracts: **Pass - Verified** — OnceRegistry, EthActMLDSA65Adapter, PaymentIdentity, OnceFinance, OnceSettlement.
+
+## T5: post-quantum receipt and finality on Aevum (2026-12-10)
+
+- The attestor's ML-DSA-65 key hash is `0xda93203469c0f4cef0cabe8e1f96aaa25496d4c9f0edc604f762645b200a4fb4` (1952-byte public key, from `ATTESTOR_MLDSA_SEED`).
+- `GET /api/v1/receipts/0x311da938…4e0b/attestation` on live Aevum returned the 5 distributions (420000 / 210000 / 105000 / 10000 / 255000). Its finality was **Sequenced**, so `pqFinal: false`. The offline check gave `{"digestOk":true,"keyOk":true,"signatureOk":true,"pqFinal":false}`. With `amountIn` altered, `signatureOk` was false.
+- docs/screens/aevum-receipt-sequenced.png shows the live receipt page. The signature was verified in the browser with the network cut, and the page reads "not PQ-final yet: batch is Sequenced".
+- **Observed finality states** for settle tx `0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1` (batch 718309). This is the record so far. The watcher appends to docs/evidence/finality-watch.json:
+
+| Time (UTC) | State | Tx batch | Virtual batch | Verified batch |
+|---|---|---|---|---|
+| 2026-12-10T04:24:13.829Z | Sequenced | 718309 | 717809 | 717612 |

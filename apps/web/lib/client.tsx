@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPublicClient, createWalletClient, custom, type Address, type Hex, type WalletClient } from "viem";
+import { concat, createPublicClient, createWalletClient, custom, keccak256, stringToHex, type Address, type Hex, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { aevumTestnet, createOnce, explainError, pqSignerFromSeed, type Once, type PqSigner, type SignedAuthorization, type SignedDocument } from "@once/sdk";
+import { aevumTestnet, createOnce, explainError, pqSignerFromSeed, veilKeypairFromSeed, type Once, type PqSigner, type SignedAuthorization, type SignedDocument, type VeilEnvelope, type VeilKeypair } from "@once/sdk";
 import type { PublicDeployment } from "./deployment";
 
 // Browser demo keys: TESTNET ONLY (§T4). Next inlines only literal process.env.NEXT_PUBLIC_* references.
@@ -23,6 +23,8 @@ const DEMO_SEEDS = {
 } as const;
 export type Role = keyof typeof DEMO_KEYS;
 export type PqRole = keyof typeof DEMO_SEEDS;
+export const VEIL_PARTIES = ["exporter", "lenderA", "lenderB", "lenderC", "importer", "verifier"] as const;
+export type VeilParty = (typeof VEIL_PARTIES)[number] | "approver";
 export const ROLE_LABEL: Record<Role, string> = {
   carrier: "Carrier", exporter: "Exporter", exporterNew: "Exporter (new payout)", lenderA: "Lender A", lenderB: "Lender B",
   lenderC: "Lender C", importer: "Importer", approver: "Route approver",
@@ -55,6 +57,10 @@ interface Ctx {
   wallet(role: Role): WalletClient | null;
   address(role: Role): Address | null;
   pq(role: PqRole): PqSigner | null;
+  /** Veil keypair for a party, derived in the browser from that party's own demo secret (never sent anywhere). */
+  veil(party: VeilParty): VeilKeypair | null;
+  veils: Record<string, VeilEnvelope>;
+  saveVeil(bl: string, e: VeilEnvelope): void;
   hasDemoKeys: boolean;
   bl: string;
   setBl(v: string): void;
@@ -92,6 +98,7 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
   const [injected, setInjected] = useState<WalletClient | null>(null);
   const [bl, setBl] = useState("BL4471");
   const [docs, setDocs] = useState<Record<string, WireDocument>>({});
+  const [veils, setVeils] = useState<Record<string, VeilEnvelope>>({});
   const [auths, setAuths] = useState<Record<string, SignedAuthorization>>({});
   const [carrierKeys, setCarrierKeys] = useState<CarrierKeys | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
@@ -102,6 +109,7 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
   useEffect(() => {
     setDocs(load(`${ns}:docs`, {}));
     setAuths(load(`${ns}:auths`, {}));
+    setVeils(load(`${ns}:veils`, {}));
     setCarrierKeys(load(`${ns}:carrierKeys`, null));
     const upd = () => setNavOffline(!navigator.onLine);
     upd();
@@ -145,6 +153,18 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
     }).catch(() => setWalletSource("demo"));
   }, [walletSource, dep.chainId]);
 
+  const veilKeys = useMemo(() => {
+    const out: Partial<Record<VeilParty, VeilKeypair>> = {};
+    const sec: Partial<Record<VeilParty, string | undefined>> = {
+      exporter: DEMO_KEYS.exporter, lenderA: DEMO_KEYS.lenderA, lenderB: DEMO_KEYS.lenderB, lenderC: DEMO_KEYS.lenderC,
+      importer: DEMO_KEYS.importer, approver: DEMO_KEYS.approver, verifier: DEMO_SEEDS.verifier,
+    };
+    for (const [p, s] of Object.entries(sec)) if (s) out[p as VeilParty] = veilKeypairFromSeed(keccak256(concat([s as Hex, stringToHex("ONCE-VEIL-v1")])), p);
+    return out;
+  }, []);
+  const veil = useCallback((p: VeilParty) => veilKeys[p] ?? null, [veilKeys]);
+  const saveVeil = useCallback((b: string, e: VeilEnvelope) => setVeils((x) => { const n = { ...x, [b]: e }; localStorage.setItem(`${ns}:veils`, JSON.stringify(n)); return n; }), [ns]);
+
   const wallet = useCallback((role: Role) => (walletSource === "injected" ? injected : demoWallets[role] ?? null), [walletSource, injected, demoWallets]);
   const address = useCallback((role: Role) => wallet(role)?.account?.address ?? null, [wallet]);
   const pq = useCallback((role: PqRole) => pqSigners[role] ?? null, [pqSigners]);
@@ -186,7 +206,7 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
   const txUrl = useCallback((h: Hex) => (dep.explorer ? `${dep.explorer}/tx/${h}` : null), [dep.explorer]);
 
   const value: Ctx = {
-    dep, once, offline, manualOffline, setManualOffline, walletSource, setWalletSource, wallet, address, pq,
+    dep, once, offline, manualOffline, setManualOffline, walletSource, setWalletSource, wallet, address, pq, veil, veils, saveVeil,
     hasDemoKeys: Object.values(DEMO_KEYS).some(Boolean), bl, setBl, docs, saveDoc, auths, saveAuth, carrierKeys, refreshCarrierKeys,
     log, run, busy, tick, txUrl,
   };

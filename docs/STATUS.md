@@ -11,9 +11,28 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 | T2 Deploy on Aevum | **GATE PASS** | — |
 | T3 SDK + REST API | **GATE PASS** | — |
 | T4 Dashboard, receipts, offline | **GATE PASS** | — |
-| T5–T8 | pending | — |
+| T5 Veil, PQ receipts, finality | **2 of 3 gate checks PASS**; finality transition on Aevum being watched | Aevum batch progress (time only) |
+| T6–T8 | pending | — |
 
 ## Log
+
+### 2026-12-10: T5 gate: 2 of 3 PASS, 1 in progress
+1. **PASS.** Vitest covers encrypt → decrypt for each party (exporter, lenders A/B/C, importer, verifier) and fails for a non-party:
+```
+✓ test/veil.test.ts > Veil hybrid encryption > every permitted party decrypts; a non-party cannot 58ms
+ ✓ test/veil.test.ts > Veil hybrid encryption > a non-party cannot pose as a party by copying its public key 6ms
+ ✓ test/veil.test.ts > Veil hybrid encryption > ML-KEM half alone or X25519 half alone is not enough 10ms
+ ✓ test/veil.test.ts > Veil hybrid encryption > tampering (ciphertext, wrapped key, party label) is detected; hash changes 13ms
+ ✓ test/veil.test.ts > Veil hybrid encryption > keys are deterministic per seed and sized as ML-KEM-768 / X25519 3ms
+ ✓ test/veil.test.ts > post-quantum receipt attestation > verifies offline; PQ-final only when ZK-verified 16ms
+ ✓ test/veil.test.ts > post-quantum receipt attestation > rejects altered receipts, wrong pinned key, forged signature 8ms
+packages/sdk test:  Test Files  3 passed (3)
+packages/sdk test:       Tests  28 passed (28)
+apps/web test:  Test Files  1 passed (1)
+apps/web test:       Tests  4 passed (4)
+```
+2. **PASS.** The receipt signature verifies offline in the browser. `pnpm web:e2e` step 7b cuts the network (Playwright `setOffline`) and then verifies the attestor's ML-DSA-65 signature in Chromium. On **live Aevum**, the demo receipt for BL4471 is signed by the attestor (pkHash `0xda93203469c0f4cef0cabe8e1f96aaa25496d4c9f0edc604f762645b200a4fb4`) and verifies offline. A tampered copy fails. See docs/screens/aevum-receipt-sequenced.png.
+3. **IN PROGRESS.** The finality badge must change state on Aevum. `tools/finality/watch.ts` (read-only, every 60 s) is watching the demo settlement tx. The tx is in batch 718309. At 2026-12-10T04:34:05.184Z the virtual batch was 717821 and the verified batch 717612. Measured rate: about 1.5 virtual batches per minute, so **Sequenced → Virtual is expected about 5 h after 04:24 UTC**. ZkVerified comes later. Transitions are written to docs/evidence/finality-watch.json and copied into EVIDENCE.md when they happen.
 
 ### 2026-12-10: T4 gate: PASS
 Gate: `pnpm --filter web build` succeeds, and `pnpm web:e2e` (Playwright/Chromium on an anvil fork) runs the demo end-to-end, including offline sign → online relay. Screenshots are in docs/screens/ (8 files).
@@ -113,6 +132,9 @@ Full facts: `docs/VERIFICATION.md`; raw output: `tools/probe/results.json`.
 Next: T1 contracts (Foundry init, OZ v5.0.2, shanghai).
 
 ## Needs the human
+
+- Nothing for T5. The finality gate only needs time; Aevum's batch verification is outside our control.
+
 
 1. **Commit the brief** to `docs/idea-forge/2026-12-10-once-plus-brief.md` (still missing).
 2. ~~Create `.env`~~ done 2026-12-10 via `pnpm keys:init` (at the human's request).

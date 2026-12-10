@@ -13,6 +13,9 @@ importers:
       '@once/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      dotenv:
+        specifier: 18.0.10
+        version: 18.0.10
       next:
         specifier: 16.5.1
         version: 16.5.1(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -62,6 +65,9 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@noble/curves':
+        specifier: 2.5.0
+        version: 2.5.0
       '@noble/hashes':
         specifier: 2.5.0
         version: 2.5.0
@@ -93,6 +99,9 @@ importers:
       '@noble/post-quantum':
         specifier: 0.8.0
         version: 0.8.0
+      '@once/sdk':
+        specifier: workspace:*
+        version: link:../packages/sdk
       dotenv:
         specifier: 18.0.10
         version: 18.0.10

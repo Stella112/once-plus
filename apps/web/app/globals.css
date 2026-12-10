@@ -45,3 +45,5 @@ table.mini { margin-top:8px; font-size:12.5px; }
 .big { font-size:18px; }
 .foot { padding:8px 18px 24px; }
 @media (max-width:700px) { .cols, .grid2 { grid-template-columns:1fr; } }
+.veil { margin-top:6px; } .veil pre { white-space:pre-wrap; font-size:12px; background:#0b1324; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+.veil-ok { color:#c7f9e5; } .attest { margin-top:18px; padding-top:8px; border-top:1px solid var(--line); } .badge.warn { background:#3b2a07; color:#fde68a; }

@@ -1,0 +1,85 @@
+{
+  "tx": "0x2ac0513ecef368dcf9ad2a95bbf7f40072ae2a5961ee88edf752c8f2fd3e08f1",
+  "startedAt": "2026-12-10T04:24:11.524Z",
+  "samples": [
+    {
+      "at": "2026-12-10T04:24:13.829Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:25:15.967Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:26:48.995Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:27:51.137Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:28:53.402Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:29:55.679Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717821",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:30:58.215Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717821",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:32:00.629Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717821",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:33:02.828Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717821",
+      "verifiedBatch": "717612"
+    },
+    {
+      "at": "2026-12-10T04:34:05.184Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717821",
+      "verifiedBatch": "717612"
+    }
+  ],
+  "transitions": [
+    {
+      "at": "2026-12-10T04:24:13.829Z",
+      "status": "Sequenced",
+      "batch": "718309",
+      "virtualBatch": "717809",
+      "verifiedBatch": "717612"
+    }
+  ]
+}

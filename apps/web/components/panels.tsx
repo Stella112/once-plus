@@ -2,8 +2,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { formatUnits, keccak256, parseUnits, stringToBytes, type Address, type Hex } from "viem";
-import { encodeFrames, normalizeBl, OfflineStatus, shipmentIdOf, type SignedAuthorization, type StateName } from "@once/sdk";
-import { docFromWire, docToWire, ROLE_LABEL, useOnce, type Role, type WireDocument } from "@/lib/client";
+import { encodeFrames, normalizeBl, OfflineStatus, shipmentIdOf, VEIL_NOTICE, veilDecryptJson, veilEncrypt, veilHash, type SignedAuthorization, type StateName, type VeilEnvelope } from "@once/sdk";
+import { docFromWire, docToWire, ROLE_LABEL, useOnce, VEIL_PARTIES, type Role, type VeilParty, type WireDocument } from "@/lib/client";
 import { AnimatedQR, FrameScanner } from "./qr";
 
 export const fmt = (v: bigint | undefined | null) => (v === undefined || v === null ? "—" : `${formatUnits(v, 6)} tUSD8`);
@@ -82,7 +82,7 @@ export function ObligationHeader() {
 
 // ------------------------------------------------------------------ carrier
 export function CarrierPanel() {
-  const { once, dep, bl, wallet, pq, address, run, saveDoc, docs } = useOnce();
+  const { once, dep, bl, wallet, pq, address, run, saveDoc, docs, veil, veils, saveVeil } = useOnce();
   const { id, o } = useObligation();
   const isRemedi = normalizeBl(bl || "X") === "BL4472";
   const [amount, setAmount] = useState(isRemedi ? "0.2" : "1");
@@ -98,6 +98,9 @@ export function CarrierPanel() {
     const amt = parseUnits(amount, 6);
     const content = { blNumber: n, vessel: "MV Atlantic Dawn", voyage: "AD-112", cargo, portOfLoading: "CIABJ", portOfDischarge: "NLRTM", payeeIdentity: dep.exporterIdentity, amount: amt.toString() };
     const t = nowS();
+    // Veil: encrypt the full BL contents to every permitted party (browser-side, works offline).
+    const recipients = VEIL_PARTIES.map((p) => veil(p)?.publicKey).filter((k): k is NonNullable<typeof k> => !!k);
+    if (recipients.length) saveVeil(n, (await veilEncrypt({ ...content, consignee: "Rotterdam Foods BV", hsCode: "1801.00", packages: "400 bags" }, recipients)).envelope);
     const d = await once.documents.sign({ carrierId: dep.carrierId, blNumber: n, documentHash: once.documents.hashContent(content), exporterIdentity: dep.exporterIdentity, importer, amount: amt, verifyDeadline: t + 86_400n, version: 1, sigDeadline: t + 3600n }, s, { wallet: w });
     saveDoc(n, docToWire(d));
   });
@@ -111,10 +114,20 @@ export function CarrierPanel() {
       </div>
       <div className="row">
         <Btn testId="carrier-sign" onClick={sign}>Sign document</Btn>
-        <Btn testId="carrier-register" disabled={!signed || !!o} onClick={() => run(`Registered ${n}`, () => once.documents.register(docFromWire(signed!), undefined, { wallet: wallet("carrier")! }))}>Register on-chain</Btn>
+        <Btn testId="carrier-register" disabled={!signed || !!o} onClick={() => run(`Registered ${n} (Veil ciphertextHash on-chain)`, async () => {
+          const env = veils[n!];
+          let ciphertextHash: Hex | undefined;
+          if (env) {
+            ciphertextHash = veilHash(env);
+            const r = await fetch(`/api/v1/veil/${ciphertextHash}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(env) });
+            if (!r.ok) throw new Error(((await r.json()) as { error?: string }).error ?? "Veil upload failed");
+          }
+          return once.documents.register(docFromWire(signed!), ciphertextHash, { wallet: wallet("carrier")! });
+        })}>Register on-chain</Btn>
         <Btn testId="carrier-deliver" disabled={!id || !o} onClick={() => run("Delivery confirmed (carrier ECDSA)", () => once.settlement.confirmDelivery(id!, { wallet: wallet("carrier")! }))}>Confirm delivery</Btn>
       </div>
       {signed && <AnimatedQR frames={frames} testId="doc-qr" label={`Signed BL ${n}`} />}
+      {n && veils[n] && <p className="muted" data-testid="veil-sealed">Veil: contents sealed for {veils[n].recipients.map((r) => r.party).join(", ")}. {VEIL_NOTICE}</p>}
     </section>
   );
 }
@@ -157,6 +170,7 @@ export function LenderPanel({ role, def }: { role: "lenderA" | "lenderB" | "lend
       <div className="row">
         <input value={amt} onChange={(e) => setAmt(e.target.value)} size={8} />
         <Btn testId={`${role}-contribute`} disabled={!o?.claim.exists} onClick={() => run(`${ROLE_LABEL[role]} contributed ${amt}`, () => once.finance.contribute(id!, parseUnits(amt, 6), { wallet: wallet(role)! }))}>Contribute</Btn>
+        <VeilViewer party={role} />
         <Btn testId={`${role}-withdraw`} disabled={!o?.claim.exists} onClick={() => run(`${ROLE_LABEL[role]} withdrew (expired claim)`, () => once.finance.withdrawExpired(id!, { wallet: wallet(role)! }))}>Withdraw if expired</Btn>
       </div>
     </section>
@@ -231,7 +245,7 @@ export function ImporterPanel() {
           {confirmed && kind === "once.deposit.v1" && <Status testId="pay-status" text="Escrow deposit confirmed on-chain (not yet paid out)" />}
           {settledOnChain && id && <p><Link href={`/receipts/${id}`} data-testid="importer-receipt">View settlement receipt →</Link></p>}
         </div>
-        <div>{auth && <AnimatedQR frames={authFrames} testId="auth-qr" label="Signed authorization" />}</div>
+        <div>{auth && <AnimatedQR frames={authFrames} testId="auth-qr" label="Signed authorization" />}<VeilViewer party="importer" /></div>
       </div>
     </section>
   );
@@ -262,6 +276,7 @@ export function RecoveryPanel() {
         <Btn testId="reroute-request" onClick={request}>Request Reroute → new payout</Btn>
         <Btn testId="reroute-approve" disabled={!p?.active} onClick={() => run("Reroute approved", () => once.identities.approveReroute(dep.exporterIdentity, { wallet: approver! }))}>Approve</Btn>
         <Btn testId="reroute-execute" disabled={!p?.active} onClick={() => run("Reroute executed", () => once.identities.executeReroute(dep.exporterIdentity, { wallet: approver! }))}>Execute</Btn>
+        <VeilViewer party="approver" label="Try to open Veil document (not a party)" />
         <Btn testId="reroute-cancel" disabled={!p?.active} onClick={() => run("Reroute cancelled", () => once.identities.cancelReroute(dep.exporterIdentity, { wallet: approver! }))}>Cancel</Btn>
       </div>
     </section>
@@ -282,7 +297,39 @@ export function VerifierPanel() {
         if (!v) throw new Error("verifier ML-DSA key is not configured");
         return once.refunds.refund(await once.refunds.attestFailure(id!, v), { wallet: wallet("importer")! });
       })}>Attest failure &amp; refund</Btn>
+      <VeilViewer party="verifier" />
     </section>
+  );
+}
+
+/** Fetch the Veil envelope named by the on-chain ciphertextHash, check the hash, decrypt with this party's key. */
+export function VeilViewer({ party, label = "Open Veil document" }: { party: VeilParty; label?: string }) {
+  const { veil, offline } = useOnce();
+  const { o } = useObligation();
+  const [view, setView] = useState<{ ok: boolean; text: string } | null>(null);
+  const h = o?.shipment.ciphertextHash;
+  const has = !!h && !/^0x0+$/.test(h);
+  useEffect(() => setView(null), [h]);
+  const open = async () => {
+    try {
+      const kp = veil(party);
+      if (!kp) throw new Error("no Veil key for this party");
+      const r = await fetch(`/api/v1/veil/${h}`);
+      if (!r.ok) throw new Error("Veil envelope not found");
+      const env = (await r.json()) as VeilEnvelope;
+      if (veilHash(env) !== h) throw new Error("envelope does not match the on-chain ciphertextHash");
+      const c = await veilDecryptJson<Record<string, unknown>>(env, kp);
+      setView({ ok: true, text: Object.entries(c).filter(([k]) => k !== "payeeIdentity").map(([k, v]) => `${k}: ${v}`).join("\n") });
+    } catch (e) {
+      setView({ ok: false, text: (e as Error).message });
+    }
+  };
+  if (!has) return null;
+  return (
+    <div className="veil" data-testid={`veil-${party}`}>
+      <button type="button" className="link" data-testid={`veil-open-${party}`} disabled={offline} onClick={open}>{label}</button>
+      {view && <pre className={view.ok ? "veil-ok" : "err"} data-testid={`veil-view-${party}`}>{view.text}</pre>}
+    </div>
   );
 }
 
