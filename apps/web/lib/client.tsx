@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { concat, createPublicClient, createWalletClient, custom, keccak256, stringToHex, type Address, type Hex, type WalletClient } from "viem";
+import { concat, createPublicClient, createWalletClient, custom, keccak256, stringToHex, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { aevumTestnet, createOnce, explainError, pqSignerFromSeed, veilKeypairFromSeed, type Once, type PqSigner, type SignedAuthorization, type SignedDocument, type VeilEnvelope, type VeilKeypair } from "@once/sdk";
 import type { PublicDeployment } from "./deployment";
@@ -49,6 +49,7 @@ export interface LogLine { at: string; level: "ok" | "err" | "info"; text: strin
 interface Ctx {
   dep: PublicDeployment;
   once: Once;
+  publicClient: PublicClient;
   offline: boolean;
   manualOffline: boolean;
   setManualOffline(v: boolean): void;
@@ -208,7 +209,7 @@ export function OnceProvider({ dep, children }: { dep: PublicDeployment; childre
   const txUrl = useCallback((h: Hex) => (dep.explorer ? `${dep.explorer}/tx/${h}` : null), [dep.explorer]);
 
   const value: Ctx = {
-    dep, once, offline, manualOffline, setManualOffline, walletSource, setWalletSource, wallet, address, pq, veil, veils, saveVeil,
+    dep, once, publicClient: publicClient as unknown as PublicClient, offline, manualOffline, setManualOffline, walletSource, setWalletSource, wallet, address, pq, veil, veils, saveVeil,
     hasDemoKeys: Object.values(DEMO_KEYS).some(Boolean), bl, setBl, docs, saveDoc, auths, saveAuth, carrierKeys, refreshCarrierKeys,
     log, run, busy, tick, txUrl,
   };

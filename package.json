@@ -28,6 +28,7 @@
     "aa:pq": "pnpm --filter @once/tools exec tsx aa/pq-account.ts",
     "proof": "pnpm --filter @once/tools exec tsx demo/proof.ts",
     "metered:aevum": "pnpm --filter @once/tools exec tsx metered/run.ts",
-    "recipes:aevum": "pnpm --filter @once/tools exec tsx recipes/run.ts"
+    "recipes:aevum": "pnpm --filter @once/tools exec tsx recipes/run.ts",
+    "attacks:aevum": "pnpm --filter @once/tools exec tsx attacks/run.ts"
   }
 }

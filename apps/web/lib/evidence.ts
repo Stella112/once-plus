@@ -22,3 +22,10 @@ export function recipeRuns(): { ranAt: string; runs: RecipeRun[] } | null {
   const j = JSON.parse(readFileSync(f, "utf8"));
   return String(j.network ?? "aevum") === server().network ? j : null;
 }
+
+export type AttackRow = { id: string; title: string; errorName: string; txHash: string; status: string; gasUsed: string; block: string; blocked: boolean };
+/** docs/evidence/attacks.json, written by `pnpm attacks:aevum`. */
+export function attackRuns(): { deliveredShipment?: { bl: string; id: string }; runs: { at: string; results: AttackRow[] }[] } | null {
+  const f = path.join(dir(), "attacks.json");
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
+}

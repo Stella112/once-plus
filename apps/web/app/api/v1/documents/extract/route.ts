@@ -1,23 +1,13 @@
 // POST /api/v1/documents/extract (multipart: file = PDF/PNG/JPEG/WebP). ADVISORY ONLY: if LLM_API_KEY is set, Claude reads
 // the bill of lading and proposes fields in ONCE's canonical form for the carrier to review. Nothing is signed or stored;
-// the carrier must check every field before signing. Without LLM_API_KEY → 501 and the UI keeps the manual form.
+// the carrier must check every field before signing. The document is untrusted input (see lib/extract.ts). Without LLM_API_KEY → 501 and the UI keeps the manual form.
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
+import { Extracted, SYSTEM_PROMPT, checkFields } from "@/lib/extract";
 import { serverSecret } from "@/lib/server";
 import { fail, json, rateLimit } from "@/lib/http";
 export const dynamic = "force-dynamic";
 
-const Extracted = z.object({
-  blNumber: z.string().describe("Bill of lading number exactly as printed"),
-  vessel: z.string(),
-  voyage: z.string(),
-  cargo: z.string().describe("Description of goods, with quantity"),
-  portOfLoading: z.string().describe("UN/LOCODE if printed, else the port name"),
-  portOfDischarge: z.string().describe("UN/LOCODE if printed, else the port name"),
-  amount: z.string().describe("Invoice amount as a decimal number of USD, empty string if not on the document"),
-  uncertainFields: z.array(z.string()).describe("Names of fields that were unreadable, missing or ambiguous"),
-});
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 export async function POST(req: Request) {
@@ -39,20 +29,21 @@ export async function POST(req: Request) {
       model: "claude-opus-5-5",
       max_tokens: 16000,
       output_config: { effort: "low", format: zodOutputFormat(Extracted) },
-      system: "You read shipping documents. Extract only what is printed on the document; never invent values. Put any field you cannot read with confidence in uncertainFields and leave it as an empty string.",
+      system: SYSTEM_PROMPT,
       messages: [{
         role: "user",
         content: [
           media
             ? { type: "image", source: { type: "base64", media_type: media, data } }
             : { type: "document", source: { type: "base64", media_type: "application/pdf", data } },
-          { type: "text", text: "Extract the bill of lading fields." },
+          { type: "text", text: "Extract the bill of lading fields, each with its verbatim source text." },
         ],
       }],
     });
     if (response.stop_reason === "refusal") return fail(422, "The document could not be read automatically. Use the manual form.");
     if (!response.parsed_output) return fail(422, "No fields could be extracted. Use the manual form.");
-    return json({ enabled: true, advisory: true, fields: response.parsed_output, notice: "Advisory only: check every field against the paper document before signing." });
+    const c = checkFields(response.parsed_output);
+    return json({ enabled: true, advisory: true, ...c, notice: "Advisory only: each field is shown with the text it was read from. Check every field, especially flagged ones, before signing." });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return fail(502, "LLM_API_KEY was rejected.");
     if (e instanceof Anthropic.RateLimitError) return fail(429, "AI reading is busy; try again shortly or use the manual form.");

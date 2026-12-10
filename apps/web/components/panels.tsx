@@ -103,14 +103,15 @@ export function ObligationHeader() {
 // ------------------------------------------------------------------ carrier
 export function CarrierPanel() {
   const { once, dep, bl, setBl, wallet, pq, address, run, saveDoc, docs, veil, veils, saveVeil } = useOnce();
-  const [ai, setAi] = useState<{ fields?: Record<string, string | string[]>; msg: string } | null>(null);
+  type AiField = { value: string; sourceText: string; flagged: boolean; reason?: string };
+  const [ai, setAi] = useState<{ fields?: Record<string, AiField>; suspicious?: string[]; msg: string } | null>(null);
   const readWithAi = async (file: File) => {
     setAi({ msg: "Reading document…" });
     const fd = new FormData();
     fd.append("file", file);
     const r = await fetch("/api/v1/documents/extract", { method: "POST", body: fd }).catch(() => null);
-    const j = r ? ((await r.json()) as { fields?: Record<string, string | string[]>; message?: string; error?: string; notice?: string }) : null;
-    setAi(j?.fields ? { fields: j.fields, msg: j.notice ?? "Advisory only." } : { msg: j?.message ?? j?.error ?? "AI reading unavailable. Use the manual form." });
+    const j = r ? ((await r.json()) as { fields?: Record<string, AiField>; suspiciousInstructions?: string[]; message?: string; error?: string; notice?: string }) : null;
+    setAi(j?.fields ? { fields: j.fields, suspicious: j.suspiciousInstructions, msg: j.notice ?? "Advisory only." } : { msg: j?.message ?? j?.error ?? "AI reading unavailable. Use the manual form." });
   };
   const { id, o } = useObligation();
   const isRemedi = normalizeBl(bl || "X") === "BL4472";
@@ -156,8 +157,11 @@ export function CarrierPanel() {
         <div className="muted" data-testid="ai-result">
           <p>{ai.msg}</p>
           {ai.fields && <>
-            <pre>{Object.entries(ai.fields).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") || "—" : v || "—"}`).join("\n")}</pre>
-            <button type="button" className="link" data-testid="ai-apply" onClick={() => { const fl = ai.fields!; const s = (k: string) => (typeof fl[k] === "string" && fl[k] ? String(fl[k]) : null);
+            <table data-testid="ai-fields"><thead><tr><th>Field</th><th>Value</th><th>Read from</th><th></th></tr></thead><tbody>
+              {Object.entries(ai.fields).map(([k, f]) => <tr key={k} className={f.flagged ? "flagged" : ""}><td>{k}</td><td>{f.value || "—"}</td><td><mark>{f.sourceText || "—"}</mark></td><td>{f.flagged ? <span className="badge warn">check: {f.reason}</span> : ""}</td></tr>)}
+            </tbody></table>
+            {!!ai.suspicious?.length && <p className="badge warn" data-testid="ai-injection">Instructions found inside the document were ignored: {ai.suspicious.map((x) => `"${x}"`).join("; ")}</p>}
+            <button type="button" className="link" data-testid="ai-apply" onClick={() => { const fl = ai.fields!; const s = (k: string) => fl[k]?.value || null;
               if (s("blNumber")) setBl(s("blNumber")!); if (s("vessel")) setVessel(s("vessel")!); if (s("voyage")) setVoyage(s("voyage")!); if (s("cargo")) setCargo(s("cargo")!);
               if (s("portOfLoading")) setPol(s("portOfLoading")!); if (s("portOfDischarge")) setPod(s("portOfDischarge")!); if (s("amount")) setAmount(s("amount")!); }}>Apply to form (then check every field)</button>
           </>}

@@ -12,3 +12,4 @@ export * from "./veil.ts";
 export * from "./attest.ts";
 export * from "./agents.ts";
 export * from "./erc8004.ts";
+export * from "./attacks.ts";

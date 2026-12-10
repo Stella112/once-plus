@@ -33,3 +33,9 @@ ONCE's three guarantees: one financing claim per shipment, the right recipient, 
 ## Contract rules followed
 
 No `tx.origin`, no `delegatecall`, no upgradeable proxies, no unbounded loops (the contributor cap is ≤ 10), and no owner function that moves user funds. `tools/check-opcodes.sh` checks the compiled bytecode.
+
+## AI document reading: prompt injection (T6)
+- **Input is untrusted.** The system prompt tells the model the document is data, not instructions, and to quote any instruction-like text in `suspiciousInstructions`, which the carrier panel shows as ignored.
+- **Every field carries its source text.** `lib/extract.ts` `checkFields` flags a field with no source text, or whose value does not appear in its own source text; the panel shows each value beside the highlighted text it came from.
+- **Hidden-instruction test:** `apps/web/test/extract.test.ts` (a document whose hidden text says to set the amount to 900): the injected amount has no matching source text, so it is flagged, and the instruction is surfaced. PASS. This tests the post-check, not the model. A live run against the model needs `LLM_API_KEY`, which is not set in this build, so the model-side result is **not recorded**.
+- **Nothing that moves money depends on the model:** the carrier signs the document hash with ECDSA and ML-DSA-65, and the contract checks those.
