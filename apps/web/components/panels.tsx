@@ -1,0 +1,304 @@
+"use client";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { formatUnits, keccak256, parseUnits, stringToBytes, type Address, type Hex } from "viem";
+import { encodeFrames, normalizeBl, OfflineStatus, shipmentIdOf, type SignedAuthorization, type StateName } from "@once/sdk";
+import { docFromWire, docToWire, ROLE_LABEL, useOnce, type Role, type WireDocument } from "@/lib/client";
+import { AnimatedQR, FrameScanner } from "./qr";
+
+export const fmt = (v: bigint | undefined | null) => (v === undefined || v === null ? "—" : `${formatUnits(v, 6)} tUSD8`);
+const short = (a?: string | null) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "—");
+const nowS = () => BigInt(Math.floor(Date.now() / 1000));
+
+type Obligation = Awaited<ReturnType<ReturnType<typeof useOnce>["once"]["obligations"]["get"]>>;
+
+/** Reads the selected shipment on every tick; records "Last verified on-chain" (block + time). */
+function useObligationFetch() {
+  const { once, bl, dep, tick, offline } = useOnce();
+  const id = useMemo(() => { try { return shipmentIdOf(dep.carrierId, normalizeBl(bl)); } catch { return null; } }, [bl, dep.carrierId]);
+  const [o, setO] = useState<Obligation | null>(null);
+  const [verified, setVerified] = useState<{ block: bigint; time: Date } | null>(null);
+  useEffect(() => {
+    if (!id || offline) return;
+    let live = true;
+    Promise.all([once.obligations.get(id), once.publicClient.getBlock()]).then(([x, b]) => {
+      if (!live) return;
+      setO(x);
+      setVerified({ block: b.number!, time: new Date(Number(b.timestamp) * 1000) });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [id, once, tick, offline]);
+  return { id, o: o && o.exists && id && o.shipmentId === id ? o : null, verified };
+}
+type ObligationView = ReturnType<typeof useObligationFetch>;
+const ObligationCtx = createContext<ObligationView | null>(null);
+/** One shared chain read per tick for every panel. */
+export function ObligationProvider({ children }: { children: ReactNode }) {
+  return <ObligationCtx.Provider value={useObligationFetch()}>{children}</ObligationCtx.Provider>;
+}
+export function useObligation(): ObligationView {
+  const v = useContext(ObligationCtx);
+  if (!v) throw new Error("useObligation outside ObligationProvider");
+  return v;
+}
+
+function Btn({ onClick, children, testId, disabled }: { onClick: () => void; children: React.ReactNode; testId: string; disabled?: boolean }) {
+  const { busy } = useOnce();
+  return <button type="button" data-testid={testId} disabled={disabled || !!busy} onClick={onClick}>{children}</button>;
+}
+function KeyBadge({ role }: { role: Role }) {
+  const { address, walletSource } = useOnce();
+  const a = address(role);
+  if (!a) return <span className="badge warn">no wallet: set NEXT_PUBLIC_DEMO_* or use an injected wallet</span>;
+  return <span className="badge key" title={a}>{walletSource === "demo" ? "TESTNET DEMO KEY" : "Injected wallet"} · {short(a)}</span>;
+}
+function Status({ text, testId, tone = "ok" }: { text: string; testId: string; tone?: "ok" | "wait" | "bad" }) {
+  return <p className={`status ${tone}`} data-testid={testId}>{text}</p>;
+}
+
+// ------------------------------------------------------------------ header
+export function ObligationHeader() {
+  const { bl, setBl, offline, manualOffline, setManualOffline, walletSource, setWalletSource, dep } = useOnce();
+  const { id, o, verified } = useObligation();
+  return (
+    <header className="top">
+      <div className="brand"><b>ONCE</b><span className="muted"> · {dep.network === "aevum" ? "QDay Aevum testnet (44005)" : "local anvil fork of Aevum"}</span></div>
+      <label>BL <input data-testid="bl-input" value={bl} onChange={(e) => setBl(e.target.value)} size={10} /></label>
+      <span data-testid="state" className="badge">{o ? (o.shipment.stateName as StateName) : "not registered"}</span>
+      {id && o && <Link href={`/receipts/${id}`} data-testid="receipt-link">receipt</Link>}
+      <span className="muted" data-testid="last-verified">{verified ? `${OfflineStatus.LastVerified}: block ${verified.block} · ${verified.time.toLocaleTimeString()}` : ""}</span>
+      <span className="spacer" />
+      <select value={walletSource} onChange={(e) => setWalletSource(e.target.value as "demo" | "injected")} aria-label="wallet source">
+        <option value="demo">Demo keys (testnet)</option>
+        <option value="injected">Injected wallet</option>
+      </select>
+      <label className={`toggle ${offline ? "off" : "on"}`}>
+        <input type="checkbox" data-testid="offline-toggle" checked={manualOffline} onChange={(e) => setManualOffline(e.target.checked)} /> Offline
+      </label>
+      <span className={`badge ${offline ? "bad" : "good"}`} data-testid="net-status">{offline ? "Offline" : "Online"}</span>
+    </header>
+  );
+}
+
+// ------------------------------------------------------------------ carrier
+export function CarrierPanel() {
+  const { once, dep, bl, wallet, pq, address, run, saveDoc, docs } = useOnce();
+  const { id, o } = useObligation();
+  const isRemedi = normalizeBl(bl || "X") === "BL4472";
+  const [amount, setAmount] = useState(isRemedi ? "0.2" : "1");
+  const [cargo, setCargo] = useState("cocoa beans, 20 t");
+  useEffect(() => setAmount(normalizeBl(bl || "X") === "BL4472" ? "0.2" : "1"), [bl]);
+  const n = (() => { try { return normalizeBl(bl); } catch { return null; } })();
+  const signed = n ? docs[n] : undefined;
+  const frames = useMemo(() => (signed ? encodeFrames({ type: "once.document.v1", doc: signed }) : []), [signed]);
+
+  const sign = () => run("Carrier signed document (ECDSA + ML-DSA-65)", async () => {
+    const w = wallet("carrier"), s = pq("carrier"), importer = address("importer");
+    if (!w || !s || !importer || !n) throw new Error("carrier wallet, carrier ML-DSA key and importer address are needed");
+    const amt = parseUnits(amount, 6);
+    const content = { blNumber: n, vessel: "MV Atlantic Dawn", voyage: "AD-112", cargo, portOfLoading: "CIABJ", portOfDischarge: "NLRTM", payeeIdentity: dep.exporterIdentity, amount: amt.toString() };
+    const t = nowS();
+    const d = await once.documents.sign({ carrierId: dep.carrierId, blNumber: n, documentHash: once.documents.hashContent(content), exporterIdentity: dep.exporterIdentity, importer, amount: amt, verifyDeadline: t + 86_400n, version: 1, sigDeadline: t + 3600n }, s, { wallet: w });
+    saveDoc(n, docToWire(d));
+  });
+  return (
+    <section className="panel" data-testid="panel-carrier">
+      <h2>Carrier <KeyBadge role="carrier" /></h2>
+      <p className="muted">Issues the bill of lading, signed with ECDSA and ML-DSA-65 over one EIP-712 digest. Signing works offline.</p>
+      <div className="grid2">
+        <label>Cargo <input value={cargo} onChange={(e) => setCargo(e.target.value)} /></label>
+        <label>Invoice (tUSD8) <input data-testid="doc-amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      </div>
+      <div className="row">
+        <Btn testId="carrier-sign" onClick={sign}>Sign document</Btn>
+        <Btn testId="carrier-register" disabled={!signed || !!o} onClick={() => run(`Registered ${n}`, () => once.documents.register(docFromWire(signed!), undefined, { wallet: wallet("carrier")! }))}>Register on-chain</Btn>
+        <Btn testId="carrier-deliver" disabled={!id || !o} onClick={() => run("Delivery confirmed (carrier ECDSA)", () => once.settlement.confirmDelivery(id!, { wallet: wallet("carrier")! }))}>Confirm delivery</Btn>
+      </div>
+      {signed && <AnimatedQR frames={frames} testId="doc-qr" label={`Signed BL ${n}`} />}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ exporter
+export function ExporterPanel() {
+  const { once, dep, wallet, run, tick, offline } = useOnce();
+  const { id, o } = useObligation();
+  const [payout, setPayout] = useState<Address | null | undefined>(undefined);
+  useEffect(() => { if (!offline) once.identities.payoutOf(dep.exporterIdentity).then(setPayout).catch(() => {}); }, [once, dep.exporterIdentity, tick, offline]);
+  const open = () => run("Financing claim opened", () => once.finance.openClaim({
+    shipmentId: id!, target: 700_000n, repayment: 735_000n, expiry: nowS() + 1800n, maxContributors: 10,
+  }, { wallet: wallet("exporter")! }));
+  return (
+    <section className="panel" data-testid="panel-exporter">
+      <h2>Exporter <KeyBadge role="exporter" /></h2>
+      <p>Payment identity payout: <b data-testid="payout">{payout === null ? "FROZEN (Reroute pending)" : short(payout ?? undefined)}</b></p>
+      <p className="muted">Demo terms: target 0.70, repayment 0.735, expiry 30 min, max 10 lenders. One claim per shipment, ever.</p>
+      <Btn testId="exporter-open-claim" disabled={!o} onClick={open}>Open financing claim</Btn>
+      {o?.waterfall && (
+        <table className="mini"><tbody>
+          {o.waterfall.lenders.map((l, i) => <tr key={i}><td>Lender {short(l.lender)}</td><td>{fmt(l.amount)}</td></tr>)}
+          <tr><td>Fee reserve</td><td>{fmt(o.waterfall.fee)}</td></tr><tr><td>Exporter</td><td>{fmt(o.waterfall.exporter)}</td></tr>
+        </tbody></table>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ lenders
+export function LenderPanel({ role, def }: { role: "lenderA" | "lenderB" | "lenderC"; def: string }) {
+  const { once, wallet, run, address } = useOnce();
+  const { id, o } = useObligation();
+  const [amt, setAmt] = useState(def);
+  const mine = o?.contributions.find((c) => c.lender.toLowerCase() === address(role)?.toLowerCase());
+  return (
+    <section className="panel" data-testid={`panel-${role}`}>
+      <h2>{ROLE_LABEL[role]} <KeyBadge role={role} /></h2>
+      <p>Claim: {o?.claim.exists ? `${fmt(o.claim.raised)} of ${fmt(o.claim.target)}${o.claim.funded ? " (funded)" : ""}` : "none"} · mine: {fmt(mine?.amount ?? 0n)}</p>
+      <div className="row">
+        <input value={amt} onChange={(e) => setAmt(e.target.value)} size={8} />
+        <Btn testId={`${role}-contribute`} disabled={!o?.claim.exists} onClick={() => run(`${ROLE_LABEL[role]} contributed ${amt}`, () => once.finance.contribute(id!, parseUnits(amt, 6), { wallet: wallet(role)! }))}>Contribute</Btn>
+        <Btn testId={`${role}-withdraw`} disabled={!o?.claim.exists} onClick={() => run(`${ROLE_LABEL[role]} withdrew (expired claim)`, () => once.finance.withdrawExpired(id!, { wallet: wallet(role)! }))}>Withdraw if expired</Btn>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ importer
+export function ImporterPanel() {
+  const { once, dep, bl, wallet, run, offline, docs, auths, saveAuth, carrierKeys } = useOnce();
+  const { id, o } = useObligation();
+  const n = (() => { try { return normalizeBl(bl); } catch { return null; } })();
+  const [doc, setDoc] = useState<WireDocument | null>(null);
+  const [check, setCheck] = useState<string | null>(null);
+  const [kind, setKind] = useState<SignedAuthorization["kind"]>("once.settle.v1");
+  const [confirmed, setConfirmed] = useState<{ hash: Hex } | null>(null);
+  useEffect(() => { setDoc(null); setCheck(null); setConfirmed(null); setKind(n === "BL4472" ? "once.deposit.v1" : "once.settle.v1"); }, [n]);
+  const auth = n ? auths[n] : undefined;
+  const authFrames = useMemo(() => (auth ? encodeFrames(auth) : []), [auth]);
+
+  const accept = async (payload: unknown) => {
+    const p = payload as { type?: string; doc?: WireDocument };
+    if (p?.type !== "once.document.v1" || !p.doc) { setCheck("Not a ONCE document QR"); return; }
+    setDoc(p.doc);
+    if (!carrierKeys) { setCheck("Carrier keys not cached yet: go online once to fetch them"); return; }
+    const v = await once.documents.verify(docFromWire(p.doc), carrierKeys);
+    setCheck(v.ecdsaOk && v.pqOk ? OfflineStatus.DocumentValid : "Document signature INVALID");
+  };
+  const sign = () => run("Importer signed payment authorization (EIP-3009, local)", async () => {
+    const w = wallet("importer");
+    if (!w || !doc) throw new Error("importer wallet and a verified document are needed");
+    const m = doc.message;
+    const a = await once.offline.sign({
+      wallet: w, kind, shipmentId: shipmentIdOf(m.carrierId, m.blNumber), version: m.version, amount: BigInt(m.amount),
+      attemptId: keccak256(stringToBytes(`${m.blNumber}:${kind}:${Date.now()}`)), validBefore: nowS() + 3600n,
+    });
+    saveAuth(m.blNumber, a);
+    setConfirmed(null);
+  });
+  const relay = () => run(kind === "once.deposit.v1" ? "Escrow deposit relayed" : "Settlement relayed (one tx, all payouts)", async () => {
+    const r = await fetch("/api/v1/obligations/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(auth) });
+    const body = (await r.json()) as { hash?: Hex; error?: string };
+    if (!r.ok || !body.hash) throw new Error(body.error ?? `relay failed (${r.status})`);
+    // "Payment confirmed" only after we read the receipt ourselves.
+    const rc = await once.publicClient.getTransactionReceipt({ hash: body.hash });
+    if (rc.status !== "success") throw new Error("relayed transaction reverted");
+    saveAuth(n!, null);
+    setConfirmed({ hash: body.hash });
+    return { hash: body.hash };
+  });
+  const settledOnChain = o?.shipment.stateName === "Settled";
+  return (
+    <section className="panel wide" data-testid="panel-importer">
+      <h2>Importer <KeyBadge role="importer" /></h2>
+      <p className="muted">Scan the carrier&apos;s document QR, check it offline against cached carrier keys, sign the payment offline, relay it when back online.
+        Carrier keys: {carrierKeys ? `cached ${new Date(carrierKeys.fetchedAt).toLocaleTimeString()}` : "not cached"}.</p>
+      <div className="cols">
+        <div>
+          <FrameScanner testId="importer-scan" onComplete={accept} />
+          {n && docs[n] && !doc && <button type="button" className="link" onClick={() => accept({ type: "once.document.v1", doc: docs[n] })}>use document signed on this device</button>}
+          {check && <Status testId="doc-check" text={check} tone={check === OfflineStatus.DocumentValid ? "ok" : "bad"} />}
+          {doc && <p className="muted">BL {doc.message.blNumber} · {fmt(BigInt(doc.message.amount))} · v{doc.message.version}</p>}
+          <div className="row">
+            <select value={kind} onChange={(e) => setKind(e.target.value as SignedAuthorization["kind"])} data-testid="auth-kind">
+              <option value="once.settle.v1">Pay on delivery (settle)</option>
+              <option value="once.deposit.v1">Escrow deposit</option>
+            </select>
+            <Btn testId="importer-sign" disabled={check !== OfflineStatus.DocumentValid} onClick={sign}>Sign payment</Btn>
+            <Btn testId="importer-relay" disabled={!auth || offline} onClick={relay}>{offline ? "Relay (needs network)" : "Relay now"}</Btn>
+          </div>
+          {auth && !confirmed && <Status testId="pay-status" tone="wait" text={OfflineStatus.SignedAwaiting} />}
+          {confirmed && kind === "once.settle.v1" && <Status testId="pay-status" text={OfflineStatus.PaymentConfirmed} />}
+          {confirmed && kind === "once.deposit.v1" && <Status testId="pay-status" text="Escrow deposit confirmed on-chain (not yet paid out)" />}
+          {settledOnChain && id && <p><Link href={`/receipts/${id}`} data-testid="importer-receipt">View settlement receipt →</Link></p>}
+        </div>
+        <div>{auth && <AnimatedQR frames={authFrames} testId="auth-qr" label="Signed authorization" />}</div>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ recovery authority
+export function RecoveryPanel() {
+  const { once, dep, wallet, pq, address, run, tick, offline } = useOnce();
+  const [p, setP] = useState<{ newPayout: Address; readyAt: bigint; approved: boolean; active: boolean } | null>(null);
+  const [now, setNow] = useState(0n);
+  useEffect(() => {
+    if (offline) return;
+    once.identities.pendingReroute(dep.exporterIdentity).then(setP).catch(() => {});
+    once.publicClient.getBlock().then((b) => setNow(b.timestamp)).catch(() => {});
+  }, [once, dep.exporterIdentity, tick, offline]);
+  const approver = wallet("approver");
+  const request = () => run("Reroute requested (recovery ML-DSA-65 signature)", async () => {
+    const r = pq("recovery"), to = address("exporterNew");
+    if (!r || !to || !approver) throw new Error("recovery ML-DSA key, new payout address and a gas wallet are needed");
+    return once.identities.requestReroute({ id: dep.exporterIdentity, newPayout: to, sigDeadline: nowS() + 3600n, recovery: r }, { wallet: approver });
+  });
+  return (
+    <section className="panel" data-testid="panel-recovery">
+      <h2>Recovery authority <KeyBadge role="approver" /></h2>
+      <p className="muted">Changes the exporter&apos;s payout wallet: an ML-DSA-65 request, then route-approver approval, then a {60}s delay. Payouts are frozen while it is pending.</p>
+      <p data-testid="reroute-state">{p?.active ? `Pending → ${short(p.newPayout)} · ${p.approved ? "approved" : "awaiting approval"} · ${now >= p.readyAt ? "delay passed" : `ready in ${p.readyAt - now}s`}` : "No pending Reroute"}</p>
+      <div className="row">
+        <Btn testId="reroute-request" onClick={request}>Request Reroute → new payout</Btn>
+        <Btn testId="reroute-approve" disabled={!p?.active} onClick={() => run("Reroute approved", () => once.identities.approveReroute(dep.exporterIdentity, { wallet: approver! }))}>Approve</Btn>
+        <Btn testId="reroute-execute" disabled={!p?.active} onClick={() => run("Reroute executed", () => once.identities.executeReroute(dep.exporterIdentity, { wallet: approver! }))}>Execute</Btn>
+        <Btn testId="reroute-cancel" disabled={!p?.active} onClick={() => run("Reroute cancelled", () => once.identities.cancelReroute(dep.exporterIdentity, { wallet: approver! }))}>Cancel</Btn>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ verifier
+export function VerifierPanel() {
+  const { once, wallet, pq, run } = useOnce();
+  const { id, o } = useObligation();
+  return (
+    <section className="panel" data-testid="panel-verifier">
+      <h2>Verifier <span className="badge key">{pq("verifier") ? "TESTNET DEMO KEY · ML-DSA-65" : "no ML-DSA key"}</span></h2>
+      <p className="muted">Attests that a shipment failed (ML-DSA-65). The escrow then goes back to the importer. Submitted with the importer&apos;s gas wallet.</p>
+      <p>Escrow: <b data-testid="escrow">{fmt(o?.escrow)}</b></p>
+      <Btn testId="verifier-refund" disabled={!o || !o.escrow} onClick={() => run("Failure attested, escrow refunded", async () => {
+        const v = pq("verifier");
+        if (!v) throw new Error("verifier ML-DSA key is not configured");
+        return once.refunds.refund(await once.refunds.attestFailure(id!, v), { wallet: wallet("importer")! });
+      })}>Attest failure &amp; refund</Btn>
+    </section>
+  );
+}
+
+export function ActivityLog() {
+  const { log, txUrl, busy } = useOnce();
+  return (
+    <section className="panel wide" data-testid="activity">
+      <h2>Activity {busy && <span className="badge">working: {busy}…</span>}</h2>
+      <ul className="log">
+        {log.map((l, i) => (
+          <li key={i} className={l.level} data-testid={i === 0 ? "log-latest" : undefined}>
+            <span className="muted">{l.at.slice(11, 19)}</span> {l.text}
+            {l.hash && (txUrl(l.hash) ? <a href={txUrl(l.hash)!} target="_blank" rel="noreferrer"> {l.hash.slice(0, 10)}…</a> : <code> {l.hash.slice(0, 10)}…</code>)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

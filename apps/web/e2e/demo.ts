@@ -1,0 +1,188 @@
+// pnpm --filter @once/web e2e — the ONCE demo in a real browser (Playwright/Chromium) against an anvil fork of Aevum.
+// Builds the dashboard with anvil's PUBLIC dev keys as NEXT_PUBLIC_DEMO_* (fork only), starts it, clicks through every
+// panel including offline sign → online relay, and saves screenshots to docs/screens/.
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Locator, type Page } from "playwright";
+import { privateKeyToAccount } from "viem/accounts";
+import { startLocal } from "../../../tools/anvil/local.ts";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const web = path.resolve(here, "..");
+const screens = path.resolve(web, "..", "..", "docs", "screens");
+mkdirSync(screens, { recursive: true });
+const PORT = 3005;
+const base = `http://127.0.0.1:${PORT}`;
+
+const net = await startLocal(8545);
+const k = net.keys;
+const env = {
+  ...process.env,
+  NEXT_DIST_DIR: ".next-e2e", ONCE_NETWORK: "local", ONCE_LOCAL_RPC_URL: net.url, RELAYER_PK: k.relayer,
+  NEXT_PUBLIC_DEMO_CARRIER_PK: k.carrier, NEXT_PUBLIC_DEMO_EXPORTER_PK: k.exporter, NEXT_PUBLIC_DEMO_EXPORTER_NEW_PK: k.exporterNew,
+  NEXT_PUBLIC_DEMO_LENDER_A_PK: k.lenderA, NEXT_PUBLIC_DEMO_LENDER_B_PK: k.lenderB, NEXT_PUBLIC_DEMO_LENDER_C_PK: k.lenderC,
+  NEXT_PUBLIC_DEMO_IMPORTER_PK: k.importer, NEXT_PUBLIC_DEMO_ROUTE_APPROVER_PK: k.approver,
+  NEXT_PUBLIC_DEMO_CARRIER_MLDSA_SEED: net.seeds.carrier, NEXT_PUBLIC_DEMO_RECOVERY_MLDSA_SEED: net.seeds.recovery,
+  NEXT_PUBLIC_DEMO_VERIFIER_MLDSA_SEED: net.seeds.verifier,
+};
+let server: ReturnType<typeof spawn> | undefined;
+let ok = false;
+const shots: string[] = [];
+
+async function waitText(l: Locator, text: string | RegExp, timeout = 90_000) {
+  const t0 = Date.now();
+  for (;;) {
+    const s = (await l.textContent({ timeout: 5_000 }).catch(() => "")) ?? "";
+    if (typeof text === "string" ? s.includes(text) : text.test(s)) return s;
+    if (Date.now() - t0 > timeout) throw new Error(`timeout waiting for ${text} in ${await l.evaluate((e) => e.outerHTML.slice(0, 300)).catch(() => "?")} (last: ${s})`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+/** Click an action button and wait until the activity log's newest line is its result. */
+async function act(page: Page, testId: string, expectOk: string) {
+  const before = await page.getByTestId("log-latest").textContent().catch(() => "");
+  await page.getByTestId(testId).click();
+  const latest = page.getByTestId("log-latest");
+  const t0 = Date.now();
+  for (;;) {
+    const s = (await latest.textContent().catch(() => "")) ?? "";
+    if (s && s !== before) {
+      const cls = await latest.getAttribute("class");
+      if (cls === "err" && !expectOk.startsWith("!")) throw new Error(`${testId} failed: ${s}`);
+      if (s.includes(expectOk.replace(/^!/, ""))) return s;
+    }
+    if (Date.now() - t0 > 120_000) throw new Error(`${testId}: no result (last log: ${s})`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+async function shot(page: Page, name: string) {
+  const f = path.join(screens, `${String(shots.length + 1).padStart(2, "0")}-${name}.png`);
+  await page.screenshot({ path: f, fullPage: true });
+  shots.push(path.basename(f));
+  console.log(`  screenshot ${path.basename(f)}`);
+}
+const step = (s: string) => console.log(`[web-e2e] ${s}`);
+
+try {
+  step("building dashboard with fork-only demo keys");
+  const b = spawnSync("npx", ["next", "build"], { cwd: web, env, encoding: "utf8", shell: true });
+  if (b.status !== 0) throw new Error(`build failed\n${b.stdout}\n${b.stderr}`);
+  server = spawn("npx", ["next", "start", "-p", String(PORT)], { cwd: web, env, shell: true, stdio: "ignore" });
+  for (let i = 0; ; i++) {
+    try { if ((await fetch(`${base}/api/v1/health`)).ok) break; } catch { /* starting */ }
+    if (i > 120) throw new Error("server did not start");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => console.log("  pageerror:", e.message));
+  await page.goto(base);
+  await waitText(page.getByTestId("panel-importer"), "Carrier keys: cached");
+  await waitText(page.getByTestId("state"), "not registered");
+
+  step("1 carrier signs BL4471 (ECDSA + ML-DSA-65) and registers it");
+  await act(page, "carrier-sign", "Carrier signed document");
+  await page.getByTestId("doc-qr").waitFor();
+  await act(page, "carrier-register", "Registered BL4471");
+  await waitText(page.getByTestId("state"), "Registered");
+  await shot(page, "registered");
+
+  step("2 exporter opens the claim; a second claim is rejected");
+  await act(page, "exporter-open-claim", "Financing claim opened");
+  await act(page, "exporter-open-claim", "!FAILED: This action is not allowed in the shipment's current state");
+  await shot(page, "duplicate-claim-rejected");
+
+  step("3 lenders A/B/C fund 0.4 / 0.2 / 0.1");
+  for (const l of ["lenderA", "lenderB", "lenderC"]) await act(page, `${l}-contribute`, "contributed");
+  await waitText(page.getByTestId("state"), "Financed");
+
+  step("4 carrier confirms delivery");
+  await act(page, "carrier-deliver", "Delivery confirmed");
+  await waitText(page.getByTestId("state"), "Delivered");
+
+  step("5 importer goes OFFLINE (toggle + real network loss), scans the document QR, verifies and signs");
+  const docFrames = JSON.parse((await page.getByTestId("doc-qr").getAttribute("data-frames"))!) as string[];
+  await page.getByTestId("offline-toggle").check();
+  await ctx.setOffline(true);
+  await waitText(page.getByTestId("net-status"), "Offline");
+  await page.getByTestId("importer-scan-paste").fill(docFrames.join("\n"));
+  await page.getByTestId("importer-scan-load").click();
+  await waitText(page.getByTestId("doc-check"), "Document signature valid");
+  await act(page, "importer-sign", "Importer signed payment authorization");
+  await waitText(page.getByTestId("pay-status"), "Signed — awaiting settlement");
+  if (!(await page.getByTestId("importer-relay").isDisabled())) throw new Error("relay must be disabled offline");
+  if ((await page.textContent("body"))!.includes("Payment confirmed")) throw new Error('"Payment confirmed" shown before relay');
+  await page.getByTestId("auth-qr").waitFor();
+  await shot(page, "offline-signed-awaiting-settlement");
+
+  step("6 back ONLINE → relay → one tx, five payouts");
+  await ctx.setOffline(false);
+  await page.getByTestId("offline-toggle").uncheck();
+  await waitText(page.getByTestId("net-status"), "Online");
+  await act(page, "importer-relay", "Settlement relayed");
+  await waitText(page.getByTestId("pay-status"), "Payment confirmed");
+  await waitText(page.getByTestId("state"), "Settled");
+  await shot(page, "payment-confirmed");
+
+  step("7 receipt page");
+  await page.getByTestId("importer-receipt").click();
+  await page.getByTestId("receipt").waitFor({ timeout: 60_000 });
+  const rows = await page.getByTestId("distribution").allTextContents();
+  const want = ["0.42", "0.21", "0.105", "0.01", "0.255"];
+  if (rows.length !== 5 || !want.every((w, i) => rows[i].includes(`${w} tUSD8`))) throw new Error(`receipt rows: ${rows.join(" | ")}`);
+  await waitText(page.getByTestId("amount-in"), "1 tUSD8");
+  await waitText(page.getByTestId("control-to"), "Importer");
+  await waitText(page.getByTestId("receipt-verified"), "re-verified on-chain");
+  await shot(page, "receipt");
+
+  step("8 Remedi BL4472: escrow deposit (offline-signed, relayed), verifier ML-DSA failure → refund");
+  await page.goto(base);
+  await page.getByTestId("bl-input").fill("BL4472");
+  await waitText(page.getByTestId("state"), "not registered");
+  await act(page, "carrier-sign", "Carrier signed document");
+  await act(page, "carrier-register", "Registered BL4472");
+  const f2 = JSON.parse((await page.getByTestId("doc-qr").getAttribute("data-frames"))!) as string[];
+  await page.getByTestId("importer-scan-paste").fill(f2.join("\n"));
+  await page.getByTestId("importer-scan-load").click();
+  await waitText(page.getByTestId("doc-check"), "Document signature valid");
+  await act(page, "importer-sign", "Importer signed");
+  await act(page, "importer-relay", "Escrow deposit relayed");
+  await waitText(page.getByTestId("escrow"), "0.2 tUSD8");
+  await act(page, "verifier-refund", "escrow refunded");
+  await waitText(page.getByTestId("state"), "Refunded");
+  await shot(page, "remedi-refunded");
+
+  step("9 Reroute: recovery ML-DSA request → approve → 60 s delay → execute");
+  await act(page, "reroute-request", "Reroute requested");
+  await waitText(page.getByTestId("payout"), "FROZEN");
+  await act(page, "reroute-approve", "Reroute approved");
+  await shot(page, "reroute-pending-frozen");
+  for (const [m, p] of [["evm_increaseTime", [61]], ["evm_mine", []]] as const) {
+    await fetch(net.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) });
+  }
+  await act(page, "reroute-execute", "Reroute executed");
+  const np = privateKeyToAccount(k.exporterNew).address;
+  await waitText(page.getByTestId("payout"), `${np.slice(0, 6)}…${np.slice(-4)}`);
+  await shot(page, "reroute-executed");
+
+  step("10 PWA: service worker active, app shell cached");
+  const sw = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    return { active: !!reg.active, caches: await caches.keys() };
+  });
+  if (!sw.active || !sw.caches.includes("once-shell-v1") || !sw.caches.includes("once-carrier-keys-v1")) throw new Error(`service worker: ${JSON.stringify(sw)}`);
+  console.log(`  service worker active, caches ${sw.caches.join(", ")}`);
+  await browser.close();
+  ok = true;
+} catch (e) {
+  console.error(e);
+} finally {
+  if (server?.pid) spawnSync("taskkill", ["/PID", String(server.pid), "/T", "/F"], { stdio: "ignore" });
+  net.stop();
+}
+console.log(ok ? `WEB E2E PASS (${shots.length} screenshots in docs/screens/)` : "WEB E2E FAIL");
+process.exit(ok ? 0 : 1);

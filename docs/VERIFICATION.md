@@ -33,6 +33,11 @@ T3 packages (2026-12-10, `npm view <pkg> version`, pinned exactly): next **16.5.
 server-only **0.0.1**, vitest **5.1.2**, typescript **7.0.2**, @types/react **19.3.3**. `next build` compiles all 7 `/api/v1` routes.
 SDK digests and nonce equal the contracts' own view functions (packages/sdk/test/integration.test.ts on a fork).
 
+T4 packages (2026-12-10, `npm view`, pinned exactly; licenses read from package.json): qrcode **1.5.4** (MIT), qr-scanner **1.4.2** (MIT;
+API `new QrScanner(video, onDecode, {returnDetailedScanResult:true})`, `.start()`, `.destroy()` checked in its .d.ts),
+@types/qrcode **1.5.6**, playwright **1.65.2** (Apache-2.0; chromium-headless-shell v1255). The public `.next` bundle contains
+`NEXT_PUBLIC_DEMO_*` names but no key values (grep for the anvil dev key → none).
+
 ## P1 — Chain — PASS
 
 | Fact | Value | Source |

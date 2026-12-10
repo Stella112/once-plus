@@ -10,9 +10,33 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 | T1 Contracts + attack suite | **GATE PASS** | — |
 | T2 Deploy on Aevum | **GATE PASS** | — |
 | T3 SDK + REST API | **GATE PASS** | — |
-| T4–T8 | pending | — |
+| T4 Dashboard, receipts, offline | **GATE PASS** | — |
+| T5–T8 | pending | — |
 
 ## Log
+
+### 2026-12-10: T4 gate: PASS
+Gate: `pnpm --filter web build` succeeds, and `pnpm web:e2e` (Playwright/Chromium on an anvil fork) runs the demo end-to-end, including offline sign → online relay. Screenshots are in docs/screens/ (8 files).
+```
+✓ Compiled successfully in 2.1s
+packages/sdk test:       Tests  21 passed (21)
+apps/web test:       Tests  4 passed (4)
+[web-e2e] 1 carrier signs BL4471 (ECDSA + ML-DSA-65) and registers it
+[web-e2e] 2 exporter opens the claim; a second claim is rejected
+[web-e2e] 3 lenders A/B/C fund 0.4 / 0.2 / 0.1
+[web-e2e] 4 carrier confirms delivery
+[web-e2e] 5 importer goes OFFLINE (toggle + real network loss), scans the document QR, verifies and signs
+[web-e2e] 6 back ONLINE → relay → one tx, five payouts
+[web-e2e] 7 receipt page
+[web-e2e] 8 Remedi BL4472: escrow deposit (offline-signed, relayed), verifier ML-DSA failure → refund
+[web-e2e] 9 Reroute: recovery ML-DSA request → approve → 60 s delay → execute
+[web-e2e] 10 PWA: service worker active, app shell cached
+  service worker active, caches once-shell-v1, once-carrier-keys-v1
+WEB E2E PASS (8 screenshots in docs/screens/)
+```
+- The e2e checks four things: the relay button is disabled while offline; "Payment confirmed" never appears before the relay; the receipt has five rows (0.42/0.21/0.105/0.01/0.255) with BL control to the importer; and the receipt is re-verified on-chain.
+- Camera scanning (qr-scanner) is wired up but cannot be exercised headless. The e2e uses the same FrameDecoder through the paste path.
+- The finality badge shows "n/a" on the local fork, because anvil has no zkevm_* RPCs. On Aevum it uses the zkevm_* RPCs (see API.md, which shows "Sequenced").
 
 ### 2026-12-10: T3 gate: PASS
 Gate: `pnpm -r test && pnpm sdk:e2e`, plus the curl examples in docs/API.md (captured from real servers: live Aevum for reads, an anvil fork for the relayed settle).

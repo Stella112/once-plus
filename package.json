@@ -18,6 +18,7 @@
     "deploy:sim": "pnpm --filter @once/tools deploy:sim",
     "deploy:aevum": "pnpm --filter @once/tools deploy:aevum",
     "demo:aevum": "pnpm --filter @once/tools demo:aevum",
-    "sdk:e2e": "pnpm --filter @once/sdk exec tsx scripts/e2e.ts"
+    "sdk:e2e": "pnpm --filter @once/sdk exec tsx scripts/e2e.ts",
+    "web:e2e": "pnpm --filter @once/web e2e"
   }
 }

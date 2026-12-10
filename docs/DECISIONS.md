@@ -116,3 +116,8 @@
 - **Context:** sdk:e2e and the API docs need a full flow without spending real tUSD8 or polluting the testnet deployment.
 - **Decision:** `tools/anvil/local.ts` forks Aevum (`--hardfork shanghai`) and deploys fresh contracts with anvil's public dev keys and fixed public test seeds for ML-DSA. It funds tUSD8 by impersonating our own deployer, on the fork only. Broadcasts go to `contracts/broadcast-local` and the record to `deployments/local.json` (both gitignored).
 - **Consequence:** The tests run against the real tUSD8 (FiatTokenV2) and the real ML-DSA verifier. A run takes about 40 s to start.
+
+## ADR-013: Dashboard wiring
+- **Context:** The panels must use only the SDK. The browser needs chain access that the Offline toggle can cut, and the demo keys are visible in the browser.
+- **Decision:** All browser RPC goes through `/api/rpc`, a same-origin proxy with a method allowlist (no anvil_/debug_ methods, no batches, 3000/min/IP). The SDK's transport throws OfflineError while offline, whether that is the toggle or `navigator.onLine`. Demo keys come from `NEXT_PUBLIC_DEMO_*` only and are labelled "TESTNET DEMO KEY". With an injected wallet, every role uses that one account. permissionless calls take their gas from an existing role: Recovery submits with the route approver's wallet, and the Verifier's refund with the importer's. One shared obligation read per action (ObligationProvider).
+- **Consequence:** A public build without demo keys works read-only or with an injected wallet. The service worker caches the shell and `/api/v1/carriers/:id` (network-first), so documents can be verified offline.
