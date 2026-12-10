@@ -10,3 +10,5 @@ dist/
 coverage/
 data/veil/
 *.log
+contracts/broadcast-local/
+deployments/local.json

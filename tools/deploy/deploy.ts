@@ -28,7 +28,9 @@ const r = spawnSync("forge", args, { cwd: contracts, env, stdio: "inherit" });
 if (r.status !== 0) process.exit(r.status ?? 1);
 if (!broadcast) process.exit(0);
 
-const run = JSON.parse(readFileSync(path.join(contracts, "broadcast", "Deploy.s.sol", "44005", "run-latest.json"), "utf8"));
+// FOUNDRY_BROADCAST lets the local-fork harness keep its broadcast files away from the real Aevum record.
+const bdir = process.env.FOUNDRY_BROADCAST ?? "broadcast";
+const run = JSON.parse(readFileSync(path.join(contracts, bdir, "Deploy.s.sol", "44005", "run-latest.json"), "utf8"));
 const contractsOut: Record<string, { address: string; tx: string; block: number }> = {};
 for (const tx of run.transactions) {
   if (tx.transactionType !== "CREATE") continue;
@@ -50,5 +52,6 @@ const out = {
   allTxs: run.transactions.map((t: { hash: string; function?: string; contractName?: string }) => ({ hash: t.hash, what: t.function ?? `create ${t.contractName}` })),
 };
 mkdirSync(path.join(repoRoot, "deployments"), { recursive: true });
-writeFileSync(path.join(repoRoot, "deployments", "aevum.json"), JSON.stringify(out, null, 2) + "\n");
-console.log(JSON.stringify(out, null, 2));
+const outFile = process.env.DEPLOY_OUT ?? "aevum.json";
+writeFileSync(path.join(repoRoot, "deployments", outFile), JSON.stringify(out, null, 2) + "\n");
+if (!process.env.DEPLOY_QUIET) console.log(JSON.stringify(out, null, 2));
