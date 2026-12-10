@@ -179,9 +179,15 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 | Claim | Result |
 |---|---|
 | ADB: global trade finance gap US$2.5 trillion for 2025 | TRUE (ADB Jan 2026 survey, reported by GTR) |
-| More than half of trade finance requests in Africa rejected | UNVERIFIED (no Africa-specific rate found) |
+| More than half of trade finance requests in Africa rejected | TRUE as stated in a 2020 WEF-hosted opinion piece by WTO-affiliated authors; an IFC 2022 West Africa study found 21% (lower) |
 | Agritrade: about 18 banks, US$670 million; duplicate BLs to several financiers | TRUE (GTR, Bloomberg, Reuters; totals vary by source: US$1.55 bn liabilities, US$983 m secured) |
-| Hin Leong: one cargo on several BLs with different dates | UNVERIFIED (US$3.5 bn owed to 23 banks is reported) |
+| Hin Leong: one cargo on several BLs with different dates | UNVERIFIED after a second search: sources document US$3.5 bn owed to 23 banks and cargo released without original BLs, not several BLs for one cargo |
 | About US$9.26 billion potential losses in six years | TRUE as a July 2020 Bloomberg estimate |
-| Zenrock: same cargo pledged several times, different payment instructions | UNVERIFIED (HSBC fraud allegations and ~US$166 m are reported) |
-| Fake OPay / PalmPay / Kuda transfer receipts in Nigeria | UNVERIFIED (not searched) |
+| Zenrock: same cargo pledged several times, different payment instructions | TRUE as HSBC's court allegations (Reuters) |
+| Fake OPay / PalmPay / Kuda transfer receipts in Nigeria | TRUE (Sahara Reporters investigation into Slipcraft, 2026-09-20) |
+
+## QDay bundler, attempt 4 (2026-12-10)
+`pnpm aa:pq` through bundler.qday.info: `eth_estimateUserOperationGas` answered; `eth_sendUserOperation` failed with `-32603 RPC Error: local usage error: provider request timeout from client side`. A new account was deployed and funded for the attempt (0.03 tQDAY EntryPoint deposit, 0.01 tUSD8). The live ML-DSA-only UserOperation remains the direct `EntryPoint.handleOps` one (0x738b3ce7…).
+
+## SMS gateway
+A free inbound path exists: a Twilio trial account includes a number that can receive SMS and call a webhook. `/api/v1/sms/inbound` accepts Twilio's form-encoded webhook only with `TWILIO_AUTH_TOKEN` set and a valid `X-Twilio-Signature` (HMAC-SHA1 scheme, unit-tested), and replies in TwiML. Not connected to a live Twilio account in this build; the labelled mock stays the default.

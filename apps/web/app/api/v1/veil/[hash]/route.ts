@@ -12,7 +12,8 @@ const envelope = z.object({
   v: z.literal(VEIL_VERSION), alg: z.literal(VEIL_ALG), iv: hexAny, ciphertext: hexAny,
   recipients: z.array(z.object({ party: z.string().min(1).max(64), x25519: hexAny, ephemeral: hexAny, kemCiphertext: hexAny, wrapIv: hexAny, wrappedKey: hexAny })).min(1).max(32),
 }).strict();
-const dir = () => path.join(server().repoRoot, "data", "veil");
+// ONCE_DATA_DIR: writable storage for Veil envelopes (on Vercel only /tmp is writable, and it is not persistent).
+const dir = () => path.join(process.env.ONCE_DATA_DIR ?? path.join(server().repoRoot, "data"), "veil");
 
 export async function GET(_req: Request, ctx: { params: Promise<{ hash: string }> }) {
   const p = parseParam((await ctx.params).hash, hex32);

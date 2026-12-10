@@ -236,3 +236,12 @@ Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The f
 - **Receipts for every recipe:** `GET /receipts/:id` returns a signed `once.receipt.v1` for metered, shared-purchasing (with `funders`) and milestone obligations, checked against the live runs.
 - **Problem section:** in the README with sources. Unconfirmed claims are marked UNVERIFIED (see VERIFICATION.md).
 - **Gates (latest):** contracts 115 passed / 4 skipped; SDK 31, web 12, indexer 3; MCP demo PASS; SDK e2e PASS; web e2e PASS (11 screenshots). The first web e2e attempt timed out at the relay step, and the rerun with no code change passed: treat that step as flaky. Fresh clone: install, contracts:test 115, sdk:quickstart, pnpm test all PASS.
+
+## Exactness pass (2026-12-10, evening)
+- `GET /verify/:id` and `GET /obligations/:id` return the described field set for every recipe (null where a recipe has no equivalent; recipe data under `details`). `GET /claims/:id` contributors are `{lender, amount}`.
+- Problem section: every figure sourced except the Hin Leong "several BLs with different dates" detail, which stays UNVERIFIED after a second search.
+- qID fallback verifier: `QidMLDSAAdapter` built and tested (ADR-024); not wired into the deployment, no keys registered on the other team's store.
+- SMS: Twilio trial webhook supported (signature-checked); mock stays the default. QDay bundler retried (attempt 4): send timed out on QDay's side.
+- Offline relay: a queued payment now retries every 5 s (up to 12) once online. Web e2e with the fix: PASS. Two other runs failed before the app started because anvil could not fork the slow Aevum RPC; the fork start now retries 3 times with a 3-minute wait.
+- Vercel: production build passes; pages serve with no demo keys; 14 `.env` secrets scanned for in the build output, none found (docs/DEPLOY.md).
+- PQ-final: v3 settlement still Sequenced/Virtual; Aevum's verified batch has not advanced past 717744 since at least 16:31 UTC. Watcher running (docs/evidence/finality-watch.json).

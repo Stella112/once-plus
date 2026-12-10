@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/contracts/out"
-CONTRACTS="EthActMLDSA65Adapter OnceRegistry PaymentIdentity OnceFinance OnceSettlement OnceMetered OncePurchases OnceMilestones OncePQAccount"
+CONTRACTS="EthActMLDSA65Adapter QidMLDSAAdapter OnceRegistry PaymentIdentity OnceFinance OnceSettlement OnceMetered OncePurchases OnceMilestones OncePQAccount"
 fail=0
 for c in $CONTRACTS; do
   art=$(ls "$OUT"/*/"$c.json" 2>/dev/null | head -1)

@@ -10,7 +10,7 @@ const demo = JSON.parse(readFileSync(path.join(repoRoot, "docs", "evidence", "de
 const tx = (process.argv[2] || demo.steps.find((s: { action: string; status: string }) => /settle/i.test(s.action) && s.status === "success").hash) as Hex;
 const maxMin = Number(process.argv[3] || 240);
 const pc = createPublicClient({ chain: aevumTestnet, transport: http("https://rpc-test.qday.info") });
-const out = path.join(repoRoot, "docs", "evidence", "finality-watch.json");
+const out = path.join(repoRoot, "docs", "evidence", process.env.FINALITY_OUT ?? "finality-watch.json");
 const rec: { tx: Hex; startedAt: string; samples: unknown[]; transitions: { at: string; status: string; batch: string; virtualBatch: string; verifiedBatch: string }[] } =
   { tx, startedAt: new Date().toISOString(), samples: [], transitions: [] };
 let last = "";

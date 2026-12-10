@@ -153,3 +153,8 @@ Context: go/no-go at 01:00 Lagos; T0–T4 had passed and about 9 h remained befo
 
 ## ADR-023 — Problem figures
 Context: the prompt lets the README use the ADB and WEF figures only if re-verified. adb.org and weforum.org refused automated fetches (403). Decision: neither figure is used anywhere. Consequence: the problem section is qualitative.
+
+## ADR-024: QidMLDSAAdapter built (supersedes ADR-006)
+- **Context:** The description names qID's MIT-licensed `MLDSAKeyStore` as the fallback verifier behind `IPQVerifier`. Its source is now read: github.com/MendeMatthias/qid-aevum-agent-limits, `src/MLDSAKeyStore.sol` (MIT, Copyright (c) 2026 Matthias Mende), reported on Aevum at 0x44f5597c0a0aa0d9a7636be97039948d03f76065 (eth_getCode returns code). Its verifier was written from FIPS 204 by that team; qID itself is used only off-chain there.
+- **Decision:** `contracts/src/adapters/QidMLDSAAdapter.sol` implements `IPQVerifier` over the key store (`verify(keccak256(pk), message, sig)`, pure ML-DSA, empty context). Unknown or unexpanded keys, wrong lengths and reverts return false. Tests use a mock with the same interface and behaviour.
+- **Not done:** the adapter is not wired into the v3 deployment, and no key is registered on that store. Using it live means registering and expanding ONCE's carrier, recovery and verifier keys on another team's contract (about 0.55M + 6 × 4.8M gas per key by their measurements), which needs the owner's approval first.

@@ -17,3 +17,4 @@ apps/web/*.tsbuildinfo
 apps/web/.next-e2e
 data/indexer
 data/mandates
+.next-*/

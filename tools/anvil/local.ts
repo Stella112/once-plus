@@ -43,11 +43,21 @@ export interface LocalNet {
   stop(): void;
 }
 
+// The fork depends on the public Aevum RPC, which sometimes times out: retry the whole start (fork + deploy) up to 3 times.
 export async function startLocal(port = 8546): Promise<LocalNet> {
+  for (let attempt = 1; ; attempt++) {
+    try { return await startLocalOnce(port); } catch (e) {
+      if (attempt >= 3) throw e;
+      console.log(`local fork start failed (attempt ${attempt}/3): ${String((e as Error).message).split("\n")[0]}; retrying`);
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+  }
+}
+async function startLocalOnce(port: number): Promise<LocalNet> {
   const url = `http://127.0.0.1:${port}`;
   const anvil: ChildProcess = spawn("anvil", ["--fork-url", AEVUM, "--hardfork", "shanghai", "--port", String(port), "--silent"], { stdio: "ignore" });
   for (let i = 0; ; i++) {
-    try { await rpc(url, "eth_chainId"); break; } catch { if (i > 300) throw new Error("anvil did not start"); await new Promise((r) => setTimeout(r, 200)); }
+    try { await rpc(url, "eth_chainId"); break; } catch { if (i > 900) { anvil.kill(); throw new Error("anvil did not start"); }; await new Promise((r) => setTimeout(r, 200)); }
   }
   const keys = Object.fromEntries(ROLES.map((r, i) => [r, devKey(i)])) as Record<Role, Hex>;
   const env = {

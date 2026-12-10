@@ -17,7 +17,7 @@ export interface PublicDeployment {
 }
 export function publicDeployment(): PublicDeployment {
   const network = process.env.ONCE_NETWORK === "local" ? "local" : "aevum";
-  const d = JSON.parse(readFileSync(path.resolve(process.cwd(), "..", "..", "deployments", `${network}.json`), "utf8")) as DeploymentFile;
+  const d = JSON.parse(readFileSync(path.join(process.env.ONCE_REPO_ROOT ?? path.resolve(process.cwd(), "..", ".."), "deployments", `${network}.json`), "utf8")) as DeploymentFile;
   return {
     network, chainId: d.chainId, startBlock: String(d.startBlock), addresses: addressesFromDeployment(d),
     carrierId: d.carrierId, exporterIdentity: d.exporterIdentity,

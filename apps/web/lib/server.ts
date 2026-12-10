@@ -7,7 +7,8 @@ import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { addressesFromDeployment, aevumTestnet, createOnce, pqSignerFromSeed, type DeploymentFile, type PqSigner } from "@once/sdk";
 
-const repoRoot = path.resolve(process.cwd(), "..", "..");
+// ONCE_REPO_ROOT lets a host (Vercel) point at the bundled repo files; default: the monorepo root above apps/web.
+const repoRoot = process.env.ONCE_REPO_ROOT ?? path.resolve(process.cwd(), "..", "..");
 const network = process.env.ONCE_NETWORK === "local" ? "local" : "aevum";
 const rpcUrl = network === "local" ? (process.env.ONCE_LOCAL_RPC_URL ?? "http://127.0.0.1:8545") : (process.env.AEVUM_RPC_URL ?? "https://rpc-test.qday.info");
 
@@ -16,7 +17,7 @@ const rpcUrl = network === "local" ? (process.env.ONCE_LOCAL_RPC_URL ?? "http://
  * Process env wins (used by the local-fork e2e); otherwise these two names are read from the repo-root .env.
  * No other value from .env is loaded into this process.
  */
-export function serverSecret(name: "RELAYER_PK" | "ATTESTOR_MLDSA_SEED" | "LLM_API_KEY"): string | undefined {
+export function serverSecret(name: "RELAYER_PK" | "ATTESTOR_MLDSA_SEED" | "LLM_API_KEY" | "TWILIO_AUTH_TOKEN"): string | undefined {
   if (process.env[name]) return process.env[name];
   if (network !== "aevum") return undefined;
   const f = path.join(repoRoot, ".env");

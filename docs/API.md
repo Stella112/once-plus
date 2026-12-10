@@ -12,11 +12,11 @@ Next.js route handlers in `apps/web/app/api/v1`, a thin layer over `@once/sdk`. 
 | POST | `/metered/open` | **relay** `{id, sellerIdentity, duration, amount, authorization}` → `{txHash, status}` (6/min/IP) |
 | POST | `/purchases` | **prepare**: open a shared purchase `{target, expiry, seller}` (recipe 4; optional `deliverBy`, `maxFunders` ≤ 10) |
 | POST | `/milestones` | **prepare**: open a milestone obligation `{amount, milestones:[{amount, verifier}], id, payer, payeeIdentity, finalDeadline, authorization}` (recipe 5) |
-| POST | `/sms/inbound` | SMS relay, **mock gateway** (no SMS provider connected): `{from, body}`, one QR frame per SMS; relays when complete; returns `{gateway: "mock", reply}` |
+| POST | `/sms/inbound` | SMS relay: Twilio webhook (form-encoded, signature-checked, TwiML reply) when `TWILIO_AUTH_TOKEN` is set; otherwise the labelled **mock gateway** `{from, body}` → `{gateway: "mock", reply}`. One QR frame per SMS; relays when complete |
 | POST | `/metered/stop` | **prepare**: stop a session (payer or the seller's payout signs) |
 | GET | `/health` | network, block, contract addresses, relayer address |
 | GET | `/obligations/:shipmentId` | `{shipmentId, recipe, state, version, documentHash, amount, importer, exporterIdentity, controller, lastVerifiedBlock}`; other recipes return their own fields with `recipe` |
-| GET | `/claims/:shipmentId` | `{target, repayment, raised, expiry, contributors:[{lender, amount, termsHash}]}` |
+| GET | `/claims/:shipmentId` | `{target, repayment, raised, expiry, contributors:[{lender, amount}]}` |
 | GET | `/identities/:identityId` | `{payout, frozen, pendingReroute?:{newPayout, readyAt, approved}}` |
 | GET | `/receipts/:shipmentId` | `once.receipt.v1` settlement receipt, re-verified on-chain |
 | GET | `/receipts/:shipmentId/attestation` | `{receipt, attestorPublicKey, finality, pqFinal}`; the receipt carries the attestor's base64 ML-DSA-65 signature |

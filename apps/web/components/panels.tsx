@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode, useRef } from "react";
 import { ngn, ngnRate } from "@/lib/ngn";
 import Link from "next/link";
 import { formatUnits, keccak256, parseUnits, stringToBytes, type Address, type Hex } from "viem";
@@ -297,7 +297,22 @@ export function ImporterPanel() {
     setConfirmed({ hash: body.hash });
     return { hash: body.hash };
   });
-  useEffect(() => { if (queued && !offline && auth) relay(); }, [queued, offline]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A queued relay keeps trying while online: one attempt can fail on a transient error just after the connection returns.
+  // Every 5 s, up to 12 attempts; success clears the queue. A replay cannot double-pay: the contract rejects a used nonce.
+  const relaying = useRef(false);
+  useEffect(() => {
+    if (!queued || offline || !auth) return;
+    let stop = false, tries = 0;
+    const attempt = async () => {
+      if (stop || relaying.current) return;
+      relaying.current = true;
+      try { await relay(); } finally { relaying.current = false; }
+      tries++;
+    };
+    attempt();
+    const t = setInterval(() => { if (tries >= 12) clearInterval(t); else attempt(); }, 5_000);
+    return () => { stop = true; clearInterval(t); };
+  }, [queued, offline]); // eslint-disable-line react-hooks/exhaustive-deps
   const settledOnChain = o?.shipment.stateName === "Settled";
   return (
     <section className="panel wide" data-testid="panel-importer">

@@ -396,33 +396,35 @@ export function createOnce(cfg: OnceConfig) {
     async verify(q: Hex | { carrierId: Hex; bl: string }) {
       const id = typeof q === "string" ? q : documents.shipmentId(q.carrierId, q.bl);
       const blk = await pc.getBlock({ blockTag: "latest" });
+      const at = { lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+      // Every recipe returns the described field set. Fields a recipe has no equivalent for are null (no carrier, no
+      // document); recipe-specific data is under `details`.
+      const std = (x: { recipe: "metered" | "shared-purchasing" | "milestones"; state: string; version: number | null; claimExists: boolean; raised: bigint; target: bigint; expiry: bigint; payeeIdentity: Hex; details: Record<string, unknown> }) =>
+        Promise.all([identities.isFrozen(x.payeeIdentity), identities.resolve(x.payeeIdentity)]).then(([frozen, p]) => ({
+          id, exists: true as const, recipe: x.recipe, state: x.state, carrierId: null, version: x.version, documentHash: null,
+          claimExists: x.claimExists, raised: x.raised, target: x.target, expiry: x.expiry, exporterIdentityFrozen: frozen, controller: p.payout, ...at, details: x.details,
+        }));
       if (A.metered) {
         const m = await metered.inspect(id);
-        if (m.exists) {
-          const [frozen, payout] = await Promise.all([identities.isFrozen(m.sellerIdentity), identities.resolve(m.sellerIdentity)]);
-          return { id, exists: true as const, recipe: "metered" as const, state: m.closed ? "Closed" : "Open", payer: m.payer, sellerIdentity: m.sellerIdentity,
-            startTime: m.startTime, duration: m.duration, amount: m.amount, exporterIdentityFrozen: frozen, controller: payout.payout,
-            lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
-        }
+        if (m.exists) return std({ recipe: "metered", state: m.closed ? "Closed" : "Open", version: null, claimExists: false, raised: m.amount, target: m.amount,
+          expiry: m.startTime + m.duration, payeeIdentity: m.sellerIdentity, details: { payer: m.payer, sellerIdentity: m.sellerIdentity, startTime: m.startTime, duration: m.duration, amount: m.amount } });
       }
       if (A.purchases) {
         const p = await purchases.inspect(id);
-        if (p.exists) return { id, exists: true as const, recipe: "shared-purchasing" as const, state: p.stateName, sellerIdentity: p.sellerIdentity, confirmer: p.confirmer,
-          raised: p.raised, target: p.target, expiry: p.expiry, deliverBy: p.deliverBy, funders: p.contributions.length,
-          exporterIdentityFrozen: await identities.isFrozen(p.sellerIdentity), lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+        if (p.exists) return std({ recipe: "shared-purchasing", state: p.stateName, version: null, claimExists: true, raised: p.raised, target: p.target, expiry: p.expiry,
+          payeeIdentity: p.sellerIdentity, details: { sellerIdentity: p.sellerIdentity, confirmer: p.confirmer, deliverBy: p.deliverBy, maxFunders: p.maxFunders, funders: p.contributions } });
       }
       if (A.milestones) {
         const m = await milestones.inspect(id);
-        if (m.exists) return { id, exists: true as const, recipe: "milestones" as const, state: m.closed ? "Closed" : "Open", payer: m.payer, payeeIdentity: m.payeeIdentity,
-          total: m.total, released: m.released, finalDeadline: m.finalDeadline, milestones: m.milestones.length,
-          exporterIdentityFrozen: await identities.isFrozen(m.payeeIdentity), lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+        if (m.exists) return std({ recipe: "milestones", state: m.closed ? "Closed" : "Open", version: 1, claimExists: false, raised: m.total, target: m.total, expiry: m.finalDeadline,
+          payeeIdentity: m.payeeIdentity, details: { payer: m.payer, payeeIdentity: m.payeeIdentity, released: m.released, milestones: m.milestones } });
       }
       const [s, claim] = await Promise.all([documents.get(id), finance.claim(id)]);
       if (s.state === 0) return { id, exists: false as const, lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
       const [frozen, controller] = await Promise.all([identities.isFrozen(s.exporterIdentity), documents.controllerOf(id)]);
       return {
         id, exists: true as const,
-        recipe: (s.stateName === "Refunded" ? "refunds" : "trade-finance") as "refunds" | "trade-finance" | "metered",
+        recipe: (s.stateName === "Refunded" ? "refunds" : "trade-finance") as "refunds" | "trade-finance",
         state: s.stateName, carrierId: s.carrierId, version: s.version, documentHash: s.documentHash,
         claimExists: claim.exists, raised: claim.raised, target: claim.target, expiry: claim.expiry,
         exporterIdentityFrozen: frozen, controller,
