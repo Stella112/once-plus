@@ -206,3 +206,6 @@ SDK E2E PASS
 WEB E2E PASS (9 screenshots in docs/screens/)
 ```
 Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The fresh-clone check of the README is the remaining T7 gate step.
+
+### T7 gate — fresh clone (2026-12-10): PASS except the repo URL
+`git clone --recursive` → `pnpm install` (52.8 s) → `pnpm contracts:test` 90 passed → `pnpm sdk:quickstart` (state Settled, exporter 0.255 to the new wallet) → `pnpm test` SDK 30/30, web 9/9, indexer 3/3. No TODO or unverified claims in README/docs; the one placeholder left is the public repository URL in "Setup from zero", which the human fills when the repo is published.
