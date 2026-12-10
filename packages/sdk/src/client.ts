@@ -1,6 +1,6 @@
 import {
   encodeFunctionData, parseEventLogs, recoverTypedDataAddress, toHex,
-  type Address, type Hex, type PublicClient, type TransactionReceipt, type WalletClient,
+  type Abi, type Address, type Hex, type Log, type PublicClient, type TransactionReceipt, type WalletClient,
 } from "viem";
 import { onceFinanceAbi, onceRegistryAbi, onceSettlementAbi, paymentIdentityAbi, tusd8Abi, onceMeteredAbi, oncePurchasesAbi, onceMilestonesAbi } from "./abi.ts";
 import { documentHash, normalizeBl, type BillOfLadingContent } from "./canonical.ts";
@@ -569,6 +569,42 @@ export function createOnce(cfg: OnceConfig) {
         shipmentId: args.shipmentId, txHash, blockNumber: r.blockNumber, amountIn: args.amount, via: settled.eventName,
         distributions, controlTo: ct ? (ct.args as { importer: Address }).importer : null,
       };
+    },
+    /**
+     * Receipt for a metered, shared-purchasing or milestone obligation: every payout and refund event the recipe contract
+     * emitted for this id (all transactions, scanned in ≤1,000-block windows). txHash/blockNumber = the last payout tx.
+     * For shared purchasing, `funders` lists each co-buyer's contribution, so every funder can hold the receipt.
+     */
+    async forRecipe(id: Hex, recipe: "metered" | "shared-purchasing" | "milestones") {
+      const address = recipe === "metered" ? A.metered : recipe === "shared-purchasing" ? A.purchases : A.milestones;
+      if (!address) throw new Error(`${recipe} is not deployed on this network`);
+      const abi = (recipe === "metered" ? onceMeteredAbi : recipe === "shared-purchasing" ? oncePurchasesAbi : onceMilestonesAbi) as Abi;
+      const latest = await pc.getBlockNumber({ cacheTime: 0 });
+      const raw: Log[] = [];
+      for (let from = startBlock; from <= latest; from += 1000n) {
+        const to = from + 999n > latest ? latest : from + 999n;
+        raw.push(...((await pc.request({ method: "eth_getLogs", params: [{ address, topics: [null, id], fromBlock: toHex(from), toBlock: toHex(to) }] } as never)) as Log[]));
+      }
+      const logs = parseEventLogs({ abi, logs: raw.map((l) => ({ ...l, blockNumber: BigInt(l.blockNumber as unknown as string), logIndex: Number(l.logIndex) })) as never }) as unknown as { eventName: string; args: Record<string, unknown>; transactionHash: Hex; blockNumber: bigint }[];
+      const distributions: { index: number; recipient: Address; amount: bigint; kind: string }[] = [];
+      const funders: { funder: Address; amount: bigint }[] = [];
+      let last: { transactionHash: Hex; blockNumber: bigint } | null = null;
+      const payeeKind = recipe === "milestones" ? "Payee" : "Seller";
+      for (const l of logs) {
+        const a = l.args;
+        if (l.eventName === "Distribution") { distributions.push({ index: distributions.length, recipient: a.recipient as Address, amount: a.amount as bigint, kind: Number(a.kind) === 1 ? "FeeReserve" : payeeKind }); last = l; }
+        else if (l.eventName === "Refunded") { distributions.push({ index: distributions.length, recipient: (a.funder ?? a.payer) as Address, amount: a.amount as bigint, kind: "Refund" }); last = l; }
+        else if (l.eventName === "Contributed") funders.push({ funder: a.funder as Address, amount: a.amount as bigint });
+        else if (l.eventName === "SessionClosed") {
+          const s = await metered.inspect(id);
+          distributions.push({ index: 0, recipient: await read<Address>(address, onceMeteredAbi, "feeReserve", []), amount: a.fee as bigint, kind: "FeeReserve" });
+          distributions.push({ index: 1, recipient: a.sellerPayout as Address, amount: a.seller as bigint, kind: "Seller" });
+          distributions.push({ index: 2, recipient: s.payer, amount: a.refund as bigint, kind: "Refund" });
+          last = l;
+        }
+      }
+      if (!last) return null;
+      return { shipmentId: id, recipe, txHash: last.transactionHash, blockNumber: last.blockNumber, distributions, controlTo: null, ...(recipe === "shared-purchasing" ? { funders } : {}) };
     },
     /** Find the settlement tx for a shipment by scanning ≤1,000-block windows from startBlock. */
     async find(shipmentId: Hex, o: { fromBlock?: bigint; maxWindows?: number } = {}): Promise<OnceReceipt | null> {

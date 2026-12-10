@@ -173,3 +173,15 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 | ADB 2025 trade-finance gap ≈ $2.5 trillion | adb.org: publications list did not show it; search returned 403 | **UNVERIFIED**: figure not used anywhere |
 | WEF: >half of African trade-finance requests rejected, gap >$100 bn/yr | weforum.org search returned 403 | **UNVERIFIED**: figure not used anywhere |
 | Importer holds 0 tQDAY | `cast balance 0x1AD4…6Ea4` = 0 after tx 0xe66e6d120659fc9035a009408bc157f233db0539715941554e3e68672798fca7 (its 0.05 tQDAY minus 21,000 gas returned to the deployer) | 0 |
+
+## Problem-section figures (checked 2026-12-10 by web search; secondary reporting)
+
+| Claim | Result |
+|---|---|
+| ADB: global trade finance gap US$2.5 trillion for 2025 | TRUE (ADB Jan 2026 survey, reported by GTR) |
+| More than half of trade finance requests in Africa rejected | UNVERIFIED (no Africa-specific rate found) |
+| Agritrade: about 18 banks, US$670 million; duplicate BLs to several financiers | TRUE (GTR, Bloomberg, Reuters; totals vary by source: US$1.55 bn liabilities, US$983 m secured) |
+| Hin Leong: one cargo on several BLs with different dates | UNVERIFIED (US$3.5 bn owed to 23 banks is reported) |
+| About US$9.26 billion potential losses in six years | TRUE as a July 2020 Bloomberg estimate |
+| Zenrock: same cargo pledged several times, different payment instructions | UNVERIFIED (HSBC fraud allegations and ~US$166 m are reported) |
+| Fake OPay / PalmPay / Kuda transfer receipts in Nigeria | UNVERIFIED (not searched) |

@@ -36,7 +36,7 @@ async function waitText(l: Locator, text: string | RegExp, timeout = 90_000) {
   for (;;) {
     const s = (await l.textContent({ timeout: 5_000 }).catch(() => "")) ?? "";
     if (typeof text === "string" ? s.includes(text) : text.test(s)) return s;
-    if (Date.now() - t0 > timeout) throw new Error(`timeout waiting for ${text} in ${await l.evaluate((e) => e.outerHTML.slice(0, 300)).catch(() => "?")} (last: ${s})`);
+    if (Date.now() - t0 > timeout) throw new Error(`timeout waiting for ${text} in ${await l.evaluate((e) => e.outerHTML.slice(0, 300)).catch(() => "?")} (last: ${s}) · page errors: ${await l.page().locator(".status.bad, .err, [data-testid=log]").allTextContents().then((x) => x.join(" | ").slice(0, 600)).catch(() => "?")}`);
     await new Promise((r) => setTimeout(r, 250));
   }
 }

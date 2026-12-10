@@ -50,6 +50,10 @@ export interface ReceiptV1 {
   controlTo: string | null;
   distributions: { amount: string; index: number; kind: string; recipient: string }[];
   finality: Finality | "Unknown";
+  /** For shared purchasing: each co-buyer's contribution (every funder holds this receipt). */
+  funders?: { amount: string; funder: string }[];
+  /** Present for metered, shared-purchasing and milestone receipts; absent means trade-finance/refunds. */
+  recipe?: string;
   schema: "once.receipt.v1";
   shipmentId: Hex;
   signature?: string;

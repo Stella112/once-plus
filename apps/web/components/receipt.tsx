@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Hex } from "viem";
-import { verifyReceiptAttestation, type OnceReceipt, type ReceiptAttestation, type Finality } from "@once/sdk";
+import { verifyReceiptV1, type OnceReceipt, type ReceiptV1, type Finality } from "@once/sdk";
 import { OnceProvider, useAddressBook, useOnce } from "@/lib/client";
 import type { PublicDeployment } from "@/lib/deployment";
 import { fmt } from "./panels";
@@ -13,8 +13,8 @@ function Inner({ shipmentId }: { shipmentId: Hex }) {
   const [r, setR] = useState<OnceReceipt | null | undefined>(undefined);
   const [verified, setVerified] = useState<boolean | null>(null);
   const [fin, setFin] = useState<string>("…");
-  const [att, setAtt] = useState<ReceiptAttestation | null>(null);
-  const [check, setCheck] = useState<ReturnType<typeof verifyReceiptAttestation> | null>(null);
+  const [att, setAtt] = useState<{ receipt: ReceiptV1; attestorPublicKey: Hex } | null>(null);
+  const [check, setCheck] = useState<ReturnType<typeof verifyReceiptV1> | null>(null);
   const pinned = process.env.NEXT_PUBLIC_ATTESTOR_PK_HASH as Hex | undefined;
   // Finality is re-read every 20 s so the badge moves Sequenced → Virtual → ZkVerified while the page is open.
   useEffect(() => {
@@ -26,13 +26,17 @@ function Inner({ shipmentId }: { shipmentId: Hex }) {
   }, [r, offline]);
   useEffect(() => {
     if (!r || offline || att) return;
-    fetch(`/api/v1/receipts/${shipmentId}/attestation`).then((x) => (x.ok ? x.json() : null)).then((j) => j && setAtt(j.attestation)).catch(() => {});
+    fetch(`/api/v1/receipts/${shipmentId}/attestation`).then((x) => (x.ok ? x.json() : null)).then((j) => j?.receipt?.signature && j.attestorPublicKey && setAtt({ receipt: j.receipt, attestorPublicKey: j.attestorPublicKey })).catch(() => {});
   }, [r, offline, att, shipmentId]);
   /** Pure local check: no network is used (works with the Offline toggle on). */
   const verifyLocal = () => {
     if (!att || !r) return;
-    const c = verifyReceiptAttestation(att, { expectedPkHash: pinned, finality: fin as Finality });
-    const same = JSON.stringify(att.receipt) === JSON.stringify(once.receipts.json(r));
+    const pinOk = !pinned || pinned.toLowerCase() === att.receipt.attestorPkHash.toLowerCase();
+    const c = verifyReceiptV1(att.receipt, att.attestorPublicKey, { finality: fin as Finality });
+    // the signed receipt must describe the same chain receipt this page re-read on-chain
+    const chain = once.receipts.json(r);
+    const same = pinOk && att.receipt.txHash.toLowerCase() === r.txHash.toLowerCase()
+      && JSON.stringify(att.receipt.distributions) === JSON.stringify(chain.distributions.map((d) => ({ amount: d.amount, index: Number(d.index), kind: d.kind, recipient: d.recipient })));
     setCheck({ ...c, signatureOk: c.signatureOk && same, pqFinal: c.pqFinal && same });
   };
   useEffect(() => {
@@ -69,7 +73,7 @@ function Inner({ shipmentId }: { shipmentId: Hex }) {
         <h3>Post-quantum receipt</h3>
         {!att ? <p className="muted">No attestor signature yet.</p> : (
           <>
-            <p className="muted">Attestor ML-DSA-65 key hash <code>{att.attestor.publicKeyHash.slice(0, 18)}…</code> {pinned ? (pinned.toLowerCase() === att.attestor.publicKeyHash.toLowerCase() ? "(matches pinned)" : "(DOES NOT match pinned)") : "(not pinned: trust on first use)"} · signed {att.signedAt}</p>
+            <p className="muted">Attestor ML-DSA-65 key hash <code>{att.receipt.attestorPkHash.slice(0, 18)}…</code> {pinned ? (pinned.toLowerCase() === att.receipt.attestorPkHash.toLowerCase() ? "(matches pinned)" : "(DOES NOT match pinned)") : "(not pinned: trust on first use)"} · schema {att.receipt.schema} · finality when signed {att.receipt.finality}</p>
             <button type="button" data-testid="verify-attestation" onClick={verifyLocal}>Verify signature in this browser</button>{" "}
             {check && <span className={`badge ${check.signatureOk ? "good" : "bad"}`} data-testid="attestation-result">{check.signatureOk ? "ML-DSA-65 receipt signature valid (verified locally, no network)" : "receipt signature INVALID"}</span>}{" "}
             {check?.signatureOk && <span className={`badge ${check.pqFinal ? "good" : "warn"}`} data-testid="pq-final">{check.pqFinal ? "PQ-final" : `not PQ-final yet: batch is ${finLabel}, needs ZkVerified`}</span>}
