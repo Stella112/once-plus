@@ -8,7 +8,7 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 |---|---|---|
 | T0 Verify platform | **GATE PASS** | — |
 | T1 Contracts + attack suite | **GATE PASS** | — |
-| T2 Deploy on Aevum | next | human: faucet funding of DEPLOYER (tQDAY) + IMPORTER (tUSD8); brief file |
+| T2 Deploy on Aevum | **deployed**; demo run next | brief file (demo steps follow the prompt) |
 | T3–T8 | pending | — |
 
 ## Log

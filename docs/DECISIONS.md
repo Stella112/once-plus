@@ -97,3 +97,12 @@
 - **`FinancingExpired` can only be refunded**, following §7's edge list. Delivery after an expired claim is
   not possible. Logged in IDEAS-LATER.
 - **Settlement checks its balance delta after `receiveWithAuthorization`** (`PaymentNotReceived`).
+
+## ADR-010: Deployment wiring
+- **Context:** §7 T2 lists the order adapter → registry → identity → …, but `OnceRegistry`'s constructor needs the identity
+  address (it mints BL control to `identity.payoutOf`). §6 has no env var for a fee reserve.
+- **Decision:** Deploy adapter → identity → registry → finance → settlement. The fee reserve and the arbiter are DEPLOYER
+  (the env says DEPLOYER is "also admin and arbiter"). Demo ids: `carrierId = keccak256("ONCE-DEMO-CARRIER")`,
+  `exporterIdentity = keccak256("ONCE-DEMO-EXPORTER")`. Funding targets were lowered from ADR-003 after
+  measuring gas (tools/fund/distribute.ts).
+- **Consequence:** The fee payout of the demo shows up as a DEPLOYER balance delta of 0.010000 tUSD8.

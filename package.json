@@ -14,6 +14,8 @@
     "contracts:fork": "cd contracts && forge test --ffi --match-contract ForkTest --fork-url https://rpc-test.qday.info -vv",
     "check:opcodes": "bash tools/check-opcodes.sh",
     "fund:plan": "pnpm --filter @once/tools fund:plan",
-    "fund:send": "pnpm --filter @once/tools fund:send"
+    "fund:send": "pnpm --filter @once/tools fund:send",
+    "deploy:sim": "pnpm --filter @once/tools deploy:sim",
+    "deploy:aevum": "pnpm --filter @once/tools deploy:aevum"
   }
 }
