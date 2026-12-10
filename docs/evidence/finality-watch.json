@@ -778,6 +778,41 @@
       "batch": "719707",
       "virtualBatch": "719925",
       "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:27:38.440Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719925",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:28:41.220Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719961",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:29:43.601Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719961",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:30:46.063Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719961",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:31:48.178Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719961",
+      "verifiedBatch": "717744"
     }
   ],
   "transitions": [

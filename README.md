@@ -22,7 +22,7 @@ Three guarantees:
 
 Two product properties, each with on-chain evidence:
 
-- **One signature, no gas, no account for the payer.** The payer signs one tUSD8 authorization (EIP-3009). A relayer submits it, and the payer holds no tQDAY: the importer's balance was 0 before and after every proof-run settlement ([Proof table](docs/EVIDENCE.md)). The pay page is `/pay/<id>`. ONCE's payment authorization uses the same EIP-3009 primitive as the x402 EVM scheme ([note](docs/X402-NOTE.md)).
+- **One signature, no gas, no account for the payer.** The payer signs one tUSD8 authorization (EIP-3009). A relayer submits it, and the payer holds no tQDAY: the importer's balance was 0 before and after every proof-run settlement: **5 of 5 full flows completed on v3** ([Proof table](docs/EVIDENCE.md), page `/proof`). The pay page is `/pay/<id>`. ONCE's payment authorization uses the same EIP-3009 primitive as the x402 EVM scheme ([note](docs/X402-NOTE.md)).
 - **Public verification.** Anyone, human or AI agent, can check any obligation with no login, at `GET /api/v1/verify/<id>` (or `?carrier=&bl=`, CORS open) and on the page `/verify/<id>`. Both show the same chain-read data, signed by the attestor with ML-DSA-65.
 
 Testnet only. tUSD8 is a test stablecoin.

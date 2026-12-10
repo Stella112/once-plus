@@ -186,3 +186,15 @@ OnceMetered [0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3](https://explorer-test.q
 
 - open [0x16e97f85…](https://explorer-test.qday.info/tx/0x16e97f85335830953c2623c8b98033b74740601e63c67badcf5ea15ebe8a5348) (success) · stop by the seller's payout after 56 s (block time) [0xed2edfba…](https://explorer-test.qday.info/tx/0xed2edfba2b8f5b7df2db69fb66b4d9d6c79b80dc206576ffd0d97470a3979ca0) (success)
 - balance deltas: seller 0.05544 · fee reserve 0.00056 · payer -0.056 (the payer paid 0.056 and got the unused 0.064 back). Expected for 56 s: gross 0.056, fee 0.00056, seller 0.05544: **match**.
+
+## Proof runs (2026-12-10T18:27:54.456Z, `pnpm proof`): 5 of 5 complete
+
+Each run: fresh shipment 0.05 tUSD8, one claim (0.035, repay 0.03675) funded by 3 lenders, a duplicate openClaim sent as a real transaction (reverted), delivery, settlement relayed by RELAYER for an importer holding **0 tQDAY**. Payouts per run: 0.021 / 0.0105 / 0.00525 / 0.0005 / 0.01275.
+
+| Run | shipmentId | Claim tx | Duplicate claim (reverted) | Settle tx | Block | Payer tQDAY before/after | Result |
+|---|---|---|---|---|---|---|---|
+| 1 | `0x229210f4…` | [0x916f55f5…](https://explorer-test.qday.info/tx/0x916f55f5d1165007d751072f84095279358321ad7b1a7b9a1d4a4ae3544c9234) | [0xaf77bf8d…](https://explorer-test.qday.info/tx/0xaf77bf8dff8f0a3fc9663e3dc843cdeefe763b5969abd576701eab329cde8ce6) | [0x46d18ad8…](https://explorer-test.qday.info/tx/0x46d18ad8250a67193ee10a76760900b6b2ed72ff063f03b7400e2203ee22775b) | 5359207 | 0 / 0 | complete |
+| 2 | `0xc3b816c8…` | [0x55a18bac…](https://explorer-test.qday.info/tx/0x55a18bac6e3356a0787141cb503babeed7ae4e34dd1d3da7ff1527dbbf050621) | [0x57ca8744…](https://explorer-test.qday.info/tx/0x57ca874468fbfe4daf62116ec6a6cb42426f2d68a4f04c9851eab32effc5afbe) | [0xb6c1f248…](https://explorer-test.qday.info/tx/0xb6c1f248a013132013622c30179885eabc1da30be4d846aa73a1858f16a0d533) | 5359342 | 0 / 0 | complete |
+| 3 | `0xcf31d7c1…` | [0x5bc9e8e0…](https://explorer-test.qday.info/tx/0x5bc9e8e040d803c282ab7f1f912b1fb25e05336223826cf266111ebb5297c49f) | [0x98c18154…](https://explorer-test.qday.info/tx/0x98c18154d54130a110019f836b602f59e4fea33d2138a3e698e8cee42a0178a3) | [0xd74def90…](https://explorer-test.qday.info/tx/0xd74def9023b65d731ded101690e66d814cb62b44f8e4062c5b73709634e61ca0) | 5359440 | 0 / 0 | complete |
+| 4 | `0xc84fedaf…` | [0x504cd7b6…](https://explorer-test.qday.info/tx/0x504cd7b6ce14c6436627c27161be981812404b328ddaf12725fd49e3e111f914) | [0x0786700a…](https://explorer-test.qday.info/tx/0x0786700a264f8b0da3bd70000e7a337b44ca3a4dcf6301071c2b21378d14bcb2) | [0x6baee82e…](https://explorer-test.qday.info/tx/0x6baee82e01c1a017a064afe2a937e9c86ee4afd8753b557b92cbb5457a34bdaa) | 5359535 | 0 / 0 | complete |
+| 5 | `0x02674a27…` | [0x362ca38b…](https://explorer-test.qday.info/tx/0x362ca38b6e60ec52f8a7d145e2005ed50d122e805cca3b6eae95eb9d3e4b0cdd) | [0xa1865a8b…](https://explorer-test.qday.info/tx/0xa1865a8b3b44dd519cc92c7046d4d35520ec2f545be3ff4f13424f7768869435) | [0x8deb6e65…](https://explorer-test.qday.info/tx/0x8deb6e65dd6d67f6de4798f45df9db8673a40e88e60d3f24207843205b20121f) | 5359653 | 0 / 0 | complete |
