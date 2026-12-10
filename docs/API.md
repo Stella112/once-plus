@@ -6,26 +6,36 @@ Next.js route handlers in `apps/web/app/api/v1`, a thin layer over `@once/sdk`. 
 
 | Method | Path | What |
 |---|---|---|
+| GET | `/verify/:id` | **public, no auth, CORS open**: `id, recipe, state, carrierId, version, documentHash, claimExists, raised, target, expiry, exporterIdentityFrozen, controller, lastVerifiedBlock, lastVerifiedAt`, plus `attestorSignature` (ML-DSA-65 over the canonical JSON). Fresh chain reads, cached ≤15 s. Page: `/verify/:id` |
+| GET | `/verify?carrier=<id>&bl=<number>` | same, by carrier and BL number (normalized, shipmentId computed) |
+| GET | `/metered/:id` | `{id, state, startTime, duration, amount, elapsed, sellerIdentity}` (recipe 3) |
+| POST | `/metered/open` | **relay** `{id, sellerIdentity, duration, amount, authorization}` → `{txHash, status}` (6/min/IP) |
+| POST | `/purchases` | **prepare**: open a shared purchase `{target, expiry, seller}` (recipe 4; optional `deliverBy`, `maxFunders` ≤ 10) |
+| POST | `/milestones` | **prepare**: open a milestone obligation `{amount, milestones:[{amount, verifier}], id, payer, payeeIdentity, finalDeadline, authorization}` (recipe 5) |
+| POST | `/sms/inbound` | SMS relay, **mock gateway** (no SMS provider connected): `{from, body}`, one QR frame per SMS; relays when complete; returns `{gateway: "mock", reply}` |
+| POST | `/metered/stop` | **prepare**: stop a session (payer or the seller's payout signs) |
 | GET | `/health` | network, block, contract addresses, relayer address |
-| GET | `/obligations/:shipmentId` | shipment + claim + contributions + escrow + BL controller + waterfall preview |
-| GET | `/claims/:shipmentId` | the one financing claim, each lender's contribution and recorded ML-DSA terms hash |
-| GET | `/identities/:identityId` | payout, approver, frozen flag, pending Reroute |
-| GET | `/receipts/:shipmentId` | settlement receipt (log scan in ≤1,000-block windows), re-verified on-chain, plus its digest |
-| GET | `/receipts/:shipmentId/attestation` | the attestor's ML-DSA-65 signature over the receipt, with finality and PQ-final flag |
+| GET | `/obligations/:shipmentId` | `{shipmentId, recipe, state, version, documentHash, amount, importer, exporterIdentity, controller, lastVerifiedBlock}`; other recipes return their own fields with `recipe` |
+| GET | `/claims/:shipmentId` | `{target, repayment, raised, expiry, contributors:[{lender, amount, termsHash}]}` |
+| GET | `/identities/:identityId` | `{payout, frozen, pendingReroute?:{newPayout, readyAt, approved}}` |
+| GET | `/receipts/:shipmentId` | `once.receipt.v1` settlement receipt, re-verified on-chain |
+| GET | `/receipts/:shipmentId/attestation` | `{receipt, attestorPublicKey, finality, pqFinal}`; the receipt carries the attestor's base64 ML-DSA-65 signature |
 | GET | `/finality/:txHash` | `Pending` / `Sequenced` / `Virtual` / `ZkVerified` (shown as "Abelian ZK-verified") |
 | POST | `/identities` | **prepare**: register a payment identity (payout, recovery ML-DSA key hash, approver) |
 | POST | `/obligations` | **prepare**: create an obligation (register the carrier-signed BL, ECDSA + ML-DSA-65) |
-| POST | `/documents/verify` | check a signed BL (ECDSA + ML-DSA-65 against the registered carrier) and whether it is registered |
+| POST | `/documents/verify` | `{document, ecdsaSig, mldsaPk, mldsaSig}` → `{ecdsaValid, mldsaValid, carrierRegistered, shipmentId}` |
 | POST | `/obligations/finance` | **prepare**: open the one financing claim (amounts `"0.70"` or base units) |
 | POST | `/obligations/contribute` | **prepare**: contribute, with the lender's ML-DSA terms hash; also returns the `approve` tx |
 | POST | `/identities/reroute` | **prepare**: a Reroute step, `{step: "request" \| "approve" \| "execute" \| "cancel", …}` |
 | POST | `/obligations/refund` | **prepare**: Remedi refund (verifier ML-DSA failure attestation, or none after the verify deadline) |
 | POST | `/obligations/cancel` | **prepare**: cancel an obligation that never had a claim (exporter only) |
 | POST | `/prepare/:action` | generic form of every prepare call (`register-document`, `register-identity`, `open-claim`, `approve`, `contribute`, `confirm-delivery`, `settle`, `deposit`, `release`, `open-dispute`, `withdraw-expired`, `request-reroute`, `approve-reroute`, `execute-reroute`, `cancel-reroute`, `refund`, `cancel`); 60/min/IP |
-| POST | `/obligations/settle` | **relay** a `SignedAuthorization` (from `once.offline.sign` / QR frames / file); 6/min/IP |
+| POST | `/obligations/settle` | **relay** `{shipmentId, attemptId, validAfter, validBefore, v, r, s}` (or a full `SignedAuthorization` from QR / file) → `{txHash, status}`; 6/min/IP |
 | POST | `/documents/extract` | advisory AI reading of an uploaded BL (only with `LLM_API_KEY`; 501 otherwise) |
 
-Errors from the chain come back as `422 {error, code}` with a plain-language message (`once.explainError`).
+The `recipe` field is `metered`, `shared-purchasing` or `milestones` for those contracts' ids, `refunds` if a trade obligation's state is `Refunded`, else `trade-finance`.
+
+Errors are `{error: code, message}`: `400 invalid_input`, `404 not_found`, `409 state_conflict` (a contract revert, with `contractError`), `422 signature_invalid`, `429 rate_limited`, `502 chain_unavailable`.
 
 Run the server: `cd apps/web && ONCE_NETWORK=aevum npx next start` (read-only without `RELAYER_PK`), or `ONCE_NETWORK=local ONCE_LOCAL_RPC_URL=… RELAYER_PK=…` against the anvil fork.
 
@@ -43,10 +53,10 @@ $ curl -s http://localhost:3001/api/v1/health
   "chainId": 44005,
   "block": "5342586",
   "contracts": {
-    "registry": "0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97",
-    "identity": "0xffd511d78868d7b0b34d06eb7ed511b804dc7abd",
-    "finance": "0xb0907fe0969e2569366d54ef90b547367d39a790",
-    "settlement": "0xbea30afc4189fd8fb7cef056966ccb09cc571272",
+    "registry": "0x56df03925e960df364c627922cd2d8360302a067",
+    "identity": "0xa1847245b4dbbd3c7c7798d70ae52c06ff149263",
+    "finance": "0xa732e82a7692162ae7fa47e7c89d73da66feda18",
+    "settlement": "0x52ba73773185ee808a5d2a33d5861022bee7e826",
     "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483"
   },
   "relayer": "0xA487d615505be571A3d4c6BD0C31358c91559326"
@@ -225,7 +235,7 @@ $ curl -s http://localhost:3001/api/v1/finality/0x4388983bc707a9100eb6dc56f1f2e0
 
 ```
 $ curl -s -X POST http://localhost:3001/api/v1/obligations/finance -d '{"shipmentId":"0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b","target":"0.70","repayment":"0.735","expiry":1900000000,"maxContributors":10}'
-{"action":"open-claim","tx":{"chainId":44005,"to":"0xb0907fe0969e2569366d54ef90b547367d39a790","data":"0x9669e6db311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b00000000000000000000000000000000000000000000000000000000000aae6000000000000000000000000000000000000000000000000000000000000b371800000000000000000000000000000000000000000000000000000000713fb300000000000000000000000000000000000000000000000000000000000000000a","value":"0"}}
+{"action":"open-claim","tx":{"chainId":44005,"to":"0xa732e82a7692162ae7fa47e7c89d73da66feda18","data":"0x9669e6db311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b00000000000000000000000000000000000000000000000000000000000aae6000000000000000000000000000000000000000000000000000000000000b371800000000000000000000000000000000000000000000000000000000713fb300000000000000000000000000000000000000000000000000000000000000000a","value":"0"}}
 ```
 
 ### Prepare (unsigned tx)

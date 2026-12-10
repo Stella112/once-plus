@@ -35,7 +35,7 @@ try {
   const impPq = pqSignerFromSeed(keccak256(stringToBytes("ONCE-LOCAL-IMPORTER-MANDATE-SEED")));
   const expPq = pqSignerFromSeed(keccak256(stringToBytes("ONCE-LOCAL-EXPORTER-MANDATE-SEED")));
   const mandate = (principal: Hex, scope: Mandate["scope"], maxAmount: string, expiry = Number(t) + 3600): Mandate =>
-    ({ v: "once.mandate.v1", agent: "demo-agent", principal, chainId: 44005, scope, maxAmount, expiry, nonce: keccak256(stringToBytes(`${principal}${scope}${maxAmount}${expiry}`)) });
+    ({ agent: "demo-agent", scope, maxAmount, expiry, nonce: keccak256(stringToBytes(`${principal}${scope}${maxAmount}${expiry}`)) });
   const mImp = await signMandate(mandate(importer.account.address, ["prepare_settlement", "relay_authorized_settlement"], "1000000"), impPq);
   const mExp = await signMandate(mandate(exporter.account.address, ["request_financing"], "400000"), expPq);
 

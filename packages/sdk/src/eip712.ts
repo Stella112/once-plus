@@ -38,7 +38,7 @@ export const rerouteTypes = {
   Reroute: [
     { name: "id", type: "bytes32" },
     { name: "newPayout", type: "address" },
-    { name: "nonce", type: "uint64" },
+    { name: "nonce", type: "uint256" },
     { name: "sigDeadline", type: "uint64" },
   ],
 } as const;
@@ -54,11 +54,11 @@ export const receiveWithAuthorizationTypes = {
 } as const;
 
 export const registryDomain = (chainId: number, verifyingContract: Address) =>
-  ({ name: "ONCE Registry", version: "1", chainId, verifyingContract }) as const;
+  ({ name: "ONCE", version: "1", chainId, verifyingContract }) as const;
 export const identityDomain = (chainId: number, verifyingContract: Address) =>
-  ({ name: "ONCE PaymentIdentity", version: "1", chainId, verifyingContract }) as const;
+  ({ name: "ONCE", version: "1", chainId, verifyingContract }) as const;
 export const settlementDomain = (chainId: number, verifyingContract: Address) =>
-  ({ name: "ONCE Settlement", version: "1", chainId, verifyingContract }) as const;
+  ({ name: "ONCE", version: "1", chainId, verifyingContract }) as const;
 /** tUSD8 EIP-712 domain (verified on Aevum: name "tUSD8", version "2"). */
 export const tusd8Domain = (chainId: number, verifyingContract: Address) =>
   ({ name: "tUSD8", version: "2", chainId, verifyingContract }) as const;

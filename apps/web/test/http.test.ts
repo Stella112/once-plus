@@ -67,3 +67,4 @@ describe("described REST endpoints (prepare → unsigned tx)", () => {
     expect((await c.POST(post({ shipmentId: id }))).status).toBe(200);
   });
 });
+

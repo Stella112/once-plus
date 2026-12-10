@@ -1,0 +1,74 @@
+[
+  {
+    "step": "1",
+    "action": "registerDocument BL4471 (ECDSA + ML-DSA-65, Veil ciphertextHash)",
+    "hash": "0x56f79471f029fab72a2ef2ee8bb9d25feebd1b491182613b20471366c28be1d4"
+  },
+  {
+    "step": "2",
+    "action": "openClaim target 0.70 repay 0.735 expiry 30 min max 10",
+    "hash": "0xdd1b5b9aeb7ec90bc5cad784f74047b2da36b07867e97f97314b286b8f52a603"
+  },
+  {
+    "step": "2",
+    "action": "lender A approve 0.4",
+    "hash": "0xcb2f48c2cface69ff2ff7b19912d6aae1bb2c06ea609cfb73b81344f8273715a"
+  },
+  {
+    "step": "2",
+    "action": "lender A contribute 0.4 + ML-DSA terms hash",
+    "hash": "0x491d7aa2e0f8cbe1756cc8cba52575ee5997533c36a1c695ec73ea6102407ca0"
+  },
+  {
+    "step": "2",
+    "action": "lender B approve 0.2",
+    "hash": "0x09abacb7d381fdbfc15d8aa55b2c8481f8f39315cc17eda351d1d565ee20d709"
+  },
+  {
+    "step": "2",
+    "action": "lender B contribute 0.2 + ML-DSA terms hash",
+    "hash": "0x18aabb9f819271262c60c3edf147dc918d39ab78df8d3c029b61a769e83736d5"
+  },
+  {
+    "step": "2",
+    "action": "lender C approve 0.1",
+    "hash": "0x1bf7a73bba00916722d0143fd5f987cba0b270bd5292e92d1f2b9fc51d7a01c1"
+  },
+  {
+    "step": "2",
+    "action": "lender C contribute 0.1 + ML-DSA terms hash",
+    "hash": "0x140d337604b7bf92f32e86ab90f1854284050709b70e0a23473b3d1a56bebfa4"
+  },
+  {
+    "step": "3",
+    "action": "registerDocument BL4471 with altered vessel (second claim on the same BL)",
+    "hash": "0xd63a33311c13060271074be9943d87e51cc4f675762e34e11da4fc3d2cedfa18",
+    "note": "expected revert: OK"
+  },
+  {
+    "step": "3",
+    "action": "openClaim again on the same shipment",
+    "hash": "0x178844a649be26791a8cbc2cf3ab9917df27e8720cb919cc6c975bcafad31daa",
+    "note": "expected revert: OK"
+  },
+  {
+    "step": "4",
+    "action": "requestReroute (recovery ML-DSA-65) → payouts frozen",
+    "hash": "0xa7f30fc3a77c3a9833fea0300f0e5193196a3b4a4bcbf6c751fd3aa67d5471fd"
+  },
+  {
+    "step": "4",
+    "action": "approveReroute (independent approver)",
+    "hash": "0x1f071eeaff7bd76123f8cf1cb32de85d406fabde00bfe35c47f61316d6494523"
+  },
+  {
+    "step": "4",
+    "action": "executeReroute (after 60 s delay)",
+    "hash": "0xa7c187ba71f5cd0d968dc29f043253cc39553166c3c6afeaf24d2abaeaa6289b"
+  },
+  {
+    "step": "5",
+    "action": "confirmDelivery (carrier EIP-712)",
+    "hash": "0x355b41a4f4c0220f545fab82219479100c90f47a01c07bff26a597acbccf5e78"
+  }
+]

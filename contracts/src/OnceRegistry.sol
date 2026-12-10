@@ -35,7 +35,7 @@ contract OnceRegistry is ERC721, EIP712 {
     event CarrierAdded(bytes32 indexed carrierId, address ecdsaSigner, bytes32 mldsaPkHash);
     event CarrierActiveSet(bytes32 indexed carrierId, bool active);
     event ModulesSet(address finance, address settlement);
-    event DocumentRegistered(
+    event Registered(
         bytes32 indexed shipmentId,
         bytes32 indexed carrierId,
         bytes32 indexed exporterIdentity,
@@ -80,7 +80,7 @@ contract OnceRegistry is ERC721, EIP712 {
     /// @param pqVerifier_ ML-DSA-65 verifier adapter.
     constructor(address admin_, address identity_, address pqVerifier_)
         ERC721("ONCE Bill of Lading Control", "ONCEBL")
-        EIP712("ONCE Registry", "1")
+        EIP712("ONCE", "1")
     {
         if (admin_ == address(0) || identity_ == address(0) || pqVerifier_ == address(0)) revert ZeroAddress();
         admin = admin_;
@@ -195,7 +195,7 @@ contract OnceRegistry is ERC721, EIP712 {
     function _emitRegistered(bytes32 shipmentId, Document calldata d, bytes32 ciphertextHash, address controller)
         internal
     {
-        emit DocumentRegistered(
+        emit Registered(
             shipmentId, d.carrierId, d.exporterIdentity, d.importer, d.amount, d.version, d.documentHash, ciphertextHash, controller
         );
         emit StateChanged(shipmentId, State.None, State.Registered);

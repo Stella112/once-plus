@@ -45,7 +45,7 @@ const hex32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
 const addr = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const mandateSchema = z.object({
   mandate: z.object({
-    v: z.literal("once.mandate.v1"), agent: z.string().min(1).max(128), principal: addr, chainId: z.number().int(),
+    agent: z.string().min(1).max(128),
     scope: z.array(z.enum(["request_financing", "prepare_settlement", "relay_authorized_settlement"])).min(1),
     maxAmount: z.string().regex(/^\d+$/), expiry: z.number().int(), nonce: hex32,
   }),

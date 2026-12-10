@@ -2,7 +2,7 @@ import {
   encodeFunctionData, parseEventLogs, recoverTypedDataAddress, toHex,
   type Address, type Hex, type PublicClient, type TransactionReceipt, type WalletClient,
 } from "viem";
-import { onceFinanceAbi, onceRegistryAbi, onceSettlementAbi, paymentIdentityAbi, tusd8Abi } from "./abi.ts";
+import { onceFinanceAbi, onceRegistryAbi, onceSettlementAbi, paymentIdentityAbi, tusd8Abi, onceMeteredAbi, oncePurchasesAbi, onceMilestonesAbi } from "./abi.ts";
 import { documentHash, normalizeBl, type BillOfLadingContent } from "./canonical.ts";
 import {
   deliveryDigest, deliveryTypes, documentDigest, documentTypes, failureDigest, registryDomain, rerouteDigest,
@@ -14,7 +14,7 @@ import { decodeFrames, encodeFrames, FrameDecoder, OfflineStatus, signAuthorizat
 import { finalityStatus } from "./finality.ts";
 import { explainError } from "./errors.ts";
 import { canonicalJson } from "./canonical.ts";
-import { keccak256, parseUnits, stringToBytes } from "viem";
+import { keccak256, parseSignature, parseUnits, stringToBytes } from "viem";
 import { veilDecrypt, veilEncrypt } from "./veil.ts";
 import { FINALITY_LABELS } from "./finality.ts";
 
@@ -36,6 +36,12 @@ export interface OnceAddresses {
   finance: Address;
   settlement: Address;
   tUSD8: Address;
+  /** OnceMetered (recipe 3, time-metered escrow), if deployed. */
+  metered?: Address;
+  /** OncePurchases (recipe 4, shared purchasing), if deployed. */
+  purchases?: Address;
+  /** OnceMilestones (recipe 5, milestone payments), if deployed. */
+  milestones?: Address;
 }
 export interface OnceConfig {
   chainId: number;
@@ -383,10 +389,163 @@ export function createOnce(cfg: OnceConfig) {
       }
       return { shipmentId, exists: true as const, shipment, claim, contributions, escrow, controller, waterfall };
     },
+    /**
+     * Public check of one obligation, by id or by carrier + BL number (normalized). Every field is a fresh chain read.
+     * `recipe`: "refunds" when the state is Refunded, else "trade-finance".
+     */
+    async verify(q: Hex | { carrierId: Hex; bl: string }) {
+      const id = typeof q === "string" ? q : documents.shipmentId(q.carrierId, q.bl);
+      const blk = await pc.getBlock({ blockTag: "latest" });
+      if (A.metered) {
+        const m = await metered.inspect(id);
+        if (m.exists) {
+          const [frozen, payout] = await Promise.all([identities.isFrozen(m.sellerIdentity), identities.resolve(m.sellerIdentity)]);
+          return { id, exists: true as const, recipe: "metered" as const, state: m.closed ? "Closed" : "Open", payer: m.payer, sellerIdentity: m.sellerIdentity,
+            startTime: m.startTime, duration: m.duration, amount: m.amount, exporterIdentityFrozen: frozen, controller: payout.payout,
+            lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+        }
+      }
+      if (A.purchases) {
+        const p = await purchases.inspect(id);
+        if (p.exists) return { id, exists: true as const, recipe: "shared-purchasing" as const, state: p.stateName, sellerIdentity: p.sellerIdentity, confirmer: p.confirmer,
+          raised: p.raised, target: p.target, expiry: p.expiry, deliverBy: p.deliverBy, funders: p.contributions.length,
+          exporterIdentityFrozen: await identities.isFrozen(p.sellerIdentity), lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+      }
+      if (A.milestones) {
+        const m = await milestones.inspect(id);
+        if (m.exists) return { id, exists: true as const, recipe: "milestones" as const, state: m.closed ? "Closed" : "Open", payer: m.payer, payeeIdentity: m.payeeIdentity,
+          total: m.total, released: m.released, finalDeadline: m.finalDeadline, milestones: m.milestones.length,
+          exporterIdentityFrozen: await identities.isFrozen(m.payeeIdentity), lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+      }
+      const [s, claim] = await Promise.all([documents.get(id), finance.claim(id)]);
+      if (s.state === 0) return { id, exists: false as const, lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString() };
+      const [frozen, controller] = await Promise.all([identities.isFrozen(s.exporterIdentity), documents.controllerOf(id)]);
+      return {
+        id, exists: true as const,
+        recipe: (s.stateName === "Refunded" ? "refunds" : "trade-finance") as "refunds" | "trade-finance" | "metered",
+        state: s.stateName, carrierId: s.carrierId, version: s.version, documentHash: s.documentHash,
+        claimExists: claim.exists, raised: claim.raised, target: claim.target, expiry: claim.expiry,
+        exporterIdentityFrozen: frozen, controller,
+        lastVerifiedBlock: blk.number, lastVerifiedAt: new Date(Number(blk.timestamp) * 1000).toISOString(),
+      };
+    },
     prepareOpenDispute: (shipmentId: Hex) => prep(A.settlement, onceSettlementAbi, "openDispute", [shipmentId]),
     openDispute: (shipmentId: Hex, o?: WriteOpts) => send(obligations.prepareOpenDispute(shipmentId), o),
     prepareResolveDispute: (shipmentId: Hex, delivered: boolean) => prep(A.settlement, onceSettlementAbi, "resolveDispute", [shipmentId, delivered]),
     resolveDispute: (shipmentId: Hex, delivered: boolean, o?: WriteOpts) => send(obligations.prepareResolveDispute(shipmentId, delivered), o),
+  };
+
+  // ------------------------------------------------------------------ metered (recipe 3: time-metered escrow)
+  const M = () => { if (!A.metered) throw new Error("OnceMetered is not deployed on this network"); return A.metered; };
+  type SignedOpen = { id: Hex; payer: Address; sellerIdentity: Hex; duration: bigint; amount: bigint; auth: { validAfter: bigint; validBefore: bigint; v: number; r: Hex; s: Hex } };
+  const metered = {
+    async inspect(id: Hex): Promise<{ id: Hex; exists: boolean; payer: Address; sellerIdentity: Hex; startTime: bigint; duration: bigint; amount: bigint; closed: boolean }> {
+      const s = await read<{ payer: Address; sellerIdentity: Hex; startTime: bigint; duration: bigint; amount: bigint; closed: boolean }>(M(), onceMeteredAbi, "sessionOf", [id]);
+      return { id, exists: s.payer !== "0x0000000000000000000000000000000000000000", ...s };
+    },
+    /** The payer signs ONE EIP-3009 receiveWithAuthorization (to = OnceMetered); no gas, no RPC beyond the nonce read. */
+    async signOpen(p: { id: Hex; sellerIdentity: Hex; duration: bigint; amount: Amount; wallet: WalletClient; validBefore?: bigint }): Promise<SignedOpen> {
+      const amount = toUnits(p.amount);
+      const payer = p.wallet.account!.address;
+      const nonce = await read<Hex>(M(), onceMeteredAbi, "authorizationNonce", [p.id, payer, p.sellerIdentity, p.duration, amount]);
+      const validBefore = p.validBefore ?? (await now()) + 3600n;
+      const sig = await p.wallet.signTypedData({
+        account: p.wallet.account!, domain: { name: "tUSD8", version: "2", chainId, verifyingContract: A.tUSD8 },
+        types: { ReceiveWithAuthorization: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" }, { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }] },
+        primaryType: "ReceiveWithAuthorization", message: { from: payer, to: M(), value: amount, validAfter: 0n, validBefore, nonce },
+      });
+      const { v, r, s } = parseSignature(sig);
+      return { id: p.id, payer, sellerIdentity: p.sellerIdentity, duration: p.duration, amount, auth: { validAfter: 0n, validBefore, v: Number(v), r, s } };
+    },
+    prepareOpen: (o: SignedOpen) => prep(M(), onceMeteredAbi, "open", [o.id, o.payer, o.sellerIdentity, o.duration, o.amount, o.auth]),
+    open: (o: SignedOpen, w?: WriteOpts) => send(metered.prepareOpen(o), w),
+    prepareStop: (id: Hex) => prep(M(), onceMeteredAbi, "stop", [id]),
+    stop: (id: Hex, w?: WriteOpts) => send(metered.prepareStop(id), w),
+    prepareRelease: (id: Hex) => prep(M(), onceMeteredAbi, "release", [id]),
+    release: (id: Hex, w?: WriteOpts) => send(metered.prepareRelease(id), w),
+  };
+
+  // shared EIP-3009 signing for recipe contracts (to = the recipe contract; nonce read from it)
+  type Auth3009 = { validAfter: bigint; validBefore: bigint; v: number; r: Hex; s: Hex };
+  async function sign3009(wallet: WalletClient, to: Address, value: bigint, nonce: Hex, validBefore?: bigint): Promise<Auth3009> {
+    const vb = validBefore ?? (await now()) + 3600n;
+    const sig = await wallet.signTypedData({
+      account: wallet.account!, domain: { name: "tUSD8", version: "2", chainId, verifyingContract: A.tUSD8 },
+      types: { ReceiveWithAuthorization: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" }, { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }] },
+      primaryType: "ReceiveWithAuthorization", message: { from: wallet.account!.address, to, value, validAfter: 0n, validBefore: vb, nonce },
+    });
+    const { v, r, s } = parseSignature(sig);
+    return { validAfter: 0n, validBefore: vb, v: Number(v), r, s };
+  }
+
+  // ------------------------------------------------------------------ purchases (recipe 4: shared purchasing)
+  const P = () => { if (!A.purchases) throw new Error("OncePurchases is not deployed on this network"); return A.purchases; };
+  const PURCHASE_STATES = ["None", "Open", "Funded", "Paid", "Refunded"] as const;
+  type SignedContribution = { id: Hex; funder: Address; amount: bigint; attemptId: Hex; auth: Auth3009 };
+  const purchases = {
+    /** Open a shared purchase; the caller becomes the confirmer. Defaults: delivery window 1 day after expiry, 10 funders. */
+    prepareOpen: (p: { sellerIdentity: Hex; target: Amount; expiry: bigint; deliverBy?: bigint; maxFunders?: number }) =>
+      prep(P(), oncePurchasesAbi, "open", [p.sellerIdentity, toUnits(p.target), p.expiry, p.deliverBy ?? p.expiry + 86_400n, p.maxFunders ?? 10]),
+    async open(p: { sellerIdentity: Hex; target: Amount; expiry: bigint; deliverBy?: bigint; maxFunders?: number }, o?: WriteOpts) {
+      const r = await send(purchases.prepareOpen(p), o);
+      const ev = parseEventLogs({ abi: oncePurchasesAbi, logs: r.receipt.logs, eventName: "PurchaseOpened" })[0];
+      return { ...r, id: (ev as unknown as { args: { id: Hex } }).args.id };
+    },
+    /** The funder signs ONE EIP-3009 authorization (no gas); anyone relays it with contribute(). */
+    async signContribution(p: { id: Hex; amount: Amount; wallet: WalletClient; attemptId?: Hex }): Promise<SignedContribution> {
+      const amount = toUnits(p.amount), funder = p.wallet.account!.address;
+      const attemptId = p.attemptId ?? keccak256(stringToBytes(`${p.id}:${funder}:${Date.now()}`));
+      const nonce = await read<Hex>(P(), oncePurchasesAbi, "authorizationNonce", [p.id, funder, amount, attemptId]);
+      return { id: p.id, funder, amount, attemptId, auth: await sign3009(p.wallet, P(), amount, nonce) };
+    },
+    prepareContribute: (c: SignedContribution) => prep(P(), oncePurchasesAbi, "contribute", [c.id, c.funder, c.amount, c.attemptId, c.auth]),
+    contribute: (c: SignedContribution, o?: WriteOpts) => send(purchases.prepareContribute(c), o),
+    prepareConfirm: (id: Hex) => prep(P(), oncePurchasesAbi, "confirm", [id]),
+    confirm: (id: Hex, o?: WriteOpts) => send(purchases.prepareConfirm(id), o),
+    /** Refund every funder: missed target after expiry, or no delivery by deliverBy. The confirmer reports a failure with fail(). */
+    prepareRefund: (id: Hex) => prep(P(), oncePurchasesAbi, "refund", [id]),
+    refund: (id: Hex, o?: WriteOpts) => send(purchases.prepareRefund(id), o),
+    prepareFail: (id: Hex) => prep(P(), oncePurchasesAbi, "failVerification", [id]),
+    fail: (id: Hex, o?: WriteOpts) => send(purchases.prepareFail(id), o),
+    async inspect(id: Hex) {
+      const p = await read<{ confirmer: Address; sellerIdentity: Hex; target: bigint; raised: bigint; expiry: bigint; deliverBy: bigint; maxFunders: number; state: number }>(P(), oncePurchasesAbi, "purchaseOf", [id]);
+      const fs = p.state === 0 ? [] : await read<Address[]>(P(), oncePurchasesAbi, "fundersOf", [id]);
+      const contributions = await Promise.all(fs.map(async (f) => ({ funder: f, amount: await read<bigint>(P(), oncePurchasesAbi, "contributionOf", [id, f]) })));
+      return { id, exists: p.state !== 0, ...p, stateName: PURCHASE_STATES[p.state], contributions };
+    },
+  };
+
+  // ------------------------------------------------------------------ milestones (recipe 5: milestone payments)
+  const MS = () => { if (!A.milestones) throw new Error("OnceMilestones is not deployed on this network"); return A.milestones; };
+  type SignedMilestones = { id: Hex; payer: Address; payeeIdentity: Hex; amounts: bigint[]; verifierPkHashes: Hex[]; finalDeadline: bigint; auth: Auth3009 };
+  const milestones = {
+    /** The payer escrows the full price with ONE EIP-3009 signature; anyone relays open(). */
+    async sign(p: { id: Hex; payeeIdentity: Hex; milestones: { amount: Amount; verifierPkHash: Hex }[]; finalDeadline: bigint; wallet: WalletClient }): Promise<SignedMilestones> {
+      const amounts = p.milestones.map((m) => toUnits(m.amount)), vks = p.milestones.map((m) => m.verifierPkHash), payer = p.wallet.account!.address;
+      const nonce = await read<Hex>(MS(), onceMilestonesAbi, "authorizationNonce", [p.id, payer, p.payeeIdentity, amounts, vks, p.finalDeadline]);
+      const total = amounts.reduce((a, b) => a + b, 0n);
+      return { id: p.id, payer, payeeIdentity: p.payeeIdentity, amounts, verifierPkHashes: vks, finalDeadline: p.finalDeadline, auth: await sign3009(p.wallet, MS(), total, nonce) };
+    },
+    prepareOpen: (m: SignedMilestones) => prep(MS(), onceMilestonesAbi, "open", [m.id, m.payer, m.payeeIdentity, m.amounts, m.verifierPkHashes, m.finalDeadline, m.auth]),
+    open: (m: SignedMilestones, o?: WriteOpts) => send(milestones.prepareOpen(m), o),
+    digest: (id: Hex, index: number, sigDeadline: bigint) => read<Hex>(MS(), onceMilestonesAbi, "milestoneDigest", [id, BigInt(index), sigDeadline]),
+    /** The verifier attests completion: ML-DSA-65 over Milestone(id, index, version, sigDeadline). */
+    async attest(id: Hex, index: number, verifier: PqSigner, sigDeadline?: bigint) {
+      const dl = sigDeadline ?? (await now()) + 3600n;
+      return { id, index, sigDeadline: dl, verifierPublicKey: verifier.publicKey, verifierSignature: await verifier.sign(await milestones.digest(id, index, dl)) };
+    },
+    prepareRelease: (a: { id: Hex; index: number; sigDeadline: bigint; verifierPublicKey: Hex; verifierSignature: Hex }) =>
+      prep(MS(), onceMilestonesAbi, "release", [a.id, BigInt(a.index), a.sigDeadline, a.verifierPublicKey, a.verifierSignature]),
+    release: (a: { id: Hex; index: number; sigDeadline: bigint; verifierPublicKey: Hex; verifierSignature: Hex }, o?: WriteOpts) => send(milestones.prepareRelease(a), { gas: 6_000_000n, ...o }),
+    prepareRefundRemaining: (id: Hex) => prep(MS(), onceMilestonesAbi, "refundRemaining", [id]),
+    refundRemaining: (id: Hex, o?: WriteOpts) => send(milestones.prepareRefundRemaining(id), o),
+    async inspect(id: Hex) {
+      const [o, ms] = await Promise.all([
+        read<{ payer: Address; payeeIdentity: Hex; total: bigint; released: bigint; finalDeadline: bigint; closed: boolean }>(MS(), onceMilestonesAbi, "obligationOf", [id]),
+        read<{ amount: bigint; verifierPkHash: Hex; released: boolean }[]>(MS(), onceMilestonesAbi, "milestonesOf", [id]),
+      ]);
+      return { id, exists: o.payer !== "0x0000000000000000000000000000000000000000", ...o, milestones: ms };
+    },
   };
 
   // ------------------------------------------------------------------ receipts
@@ -469,11 +628,13 @@ export function createOnce(cfg: OnceConfig) {
     /** Submit through a relayer REST API (POST /api/v1/obligations/settle) once back on-line. */
     async relay(apiBaseUrl: string, a: SignedAuthorization): Promise<{ hash: Hex; status: string }> {
       const res = await fetch(`${apiBaseUrl.replace(/\/$/, "")}/api/v1/obligations/settle`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a),
+        method: "POST", headers: { "content-type": "application/json" },
+        // the described body: {shipmentId, attemptId, validAfter, validBefore, v, r, s} (+ function for an escrow deposit)
+        body: JSON.stringify({ shipmentId: a.binding.shipmentId, attemptId: a.binding.attemptId, validAfter: String(a.validAfter), validBefore: String(a.validBefore), v: a.v, r: a.r, s: a.s, ...(a.kind === "once.deposit.v1" ? { function: "deposit" } : {}) }),
       });
-      const body = (await res.json()) as { hash?: Hex; status?: string; error?: string };
-      if (!res.ok || !body.hash) throw new Error(body.error ?? `relay failed (${res.status})`);
-      return { hash: body.hash, status: body.status ?? "submitted" };
+      const body = (await res.json()) as { txHash?: Hex; status?: string; error?: string; message?: string };
+      if (!res.ok || !body.txHash) throw new Error(body.message ?? body.error ?? `relay failed (${res.status})`);
+      return { hash: body.txHash, status: body.status ?? "submitted" };
     },
   };
 
@@ -488,6 +649,9 @@ export function createOnce(cfg: OnceConfig) {
       pqVerify: mldsaVerify,
       mldsaVerify,
     },
+    metered,
+    purchases,
+    milestones,
     finality: { status: (txHash: Hex) => finalityStatus(pc, txHash), labels: FINALITY_LABELS },
     explainError,
   };

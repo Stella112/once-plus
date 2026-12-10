@@ -17,13 +17,14 @@ The names in **bold** are the ones in the product description; the others are th
 |---|---|
 | `once.documents` | **register**, **sign**, **verify** (offline with pinned keys, or online against the registry; returns `id`), **retrieve**; `amend`, `get`, `hashContent`, `shipmentId`, `carrier`, `controllerOf` |
 | `once.identities` | **register**, **resolve** (where it pays now; null while a reroute is pending), **reroute** (recovery ML-DSA request); `approveReroute`, `executeReroute`, `cancelReroute` |
-| `once.obligations` | **create** (register the carrier-signed BL), **inspect**, **cancel** (only before any claim, exporter only); `openDispute`, `resolveDispute` |
+| `once.obligations` | **create** (register the carrier-signed BL), **inspect**, **verify** (public check by id, or by `{carrierId, bl}`; fresh chain reads), **cancel** (only before any claim, exporter only); `openDispute`, `resolveDispute` |
 | `once.finance` | **openClaim** (`"0.70"` or base units; expiry 30 min and 10 lenders by default), **contribute** (`{shipmentId, amount, terms}`: `terms` = the lender's ML-DSA signer, its terms hash goes on-chain), **inspect**, **withdrawExpired**; `signTerms`, `verifyTerms`, `approve` |
 | `once.settlement` | **quote** (waterfall), **authorize** (importer signs EIP-3009, reads version and amount from chain), **settle**, **relay** (via `relayUrl` or any wallet; returns the receipt); `confirmDelivery`, `deposit`, `release`, `nonce` |
 | `once.refunds` | **checkEligibility**, **execute** (with the verifier's attestation, or after the verify deadline); `attestFailure` |
 | `once.receipts` | **retrieve**, **verify** (on-chain re-check + attestor ML-DSA signature), **export** (canonical JSON); `fromTx`, `digest` |
 | `once.offline` | **sign** (no RPC: `{shipmentId, amount: "1.00"}`), **encode** / **decode** (multi-frame QR `ONCE:i/n:`), **relay**; `status` (the four labels) |
 | `once.crypto` | **encrypt** / **decrypt** (Veil: X25519 + ML-KEM-768), **pqSign**, **pqVerify** (ML-DSA-65) |
+| `once.metered` | recipe 3, time-metered escrow (only if OnceMetered is deployed): **signOpen** (the payer's one EIP-3009 signature), **open** / `prepareOpen`, **stop**, **release**, **inspect** |
 | `once.finality` | **status**: `Pending`, `Sequenced`, `Virtual`, `ZkVerified` (label "Abelian ZK-verified") |
 
 ## The description's sample, as written

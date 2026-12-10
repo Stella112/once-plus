@@ -144,3 +144,12 @@ Context: the description lists `once.obligations.cancel` and an attack "refund o
 
 ## ADR-020 — Redeploy (v2) and re-run the demo in the description's order
 Context: the two contract changes need a new deployment; the description's demo replaces the exporter's wallet before settlement and rejects an altered-vessel claim. Decision: deployed v2, kept v1 addresses in deployments/aevum-v1.json and its evidence labelled superseded, re-ran the live demo in the description's order. Consequence: the exporter's 0.255 goes to its new wallet; the altered-vessel and second-claim reverts are on the explorer.
+
+## ADR-021 — Revised prompt adopted mid-build (2026-12-10 ~17:40 Lagos)
+Context: a revised prompt adds the recipes framing, the zero-gas payer proof, the public verify endpoint and page, a pay page, a Proof table, an optional metered recipe and a naira display. Decision: build them on top of the existing v2 deployment; the core contracts are unchanged. Consequence: the importer's 0.05 tQDAY was returned to the deployer (tx 0xe66e6d12…) so its balance is 0 for every relayed settlement.
+
+## ADR-022 — T6.5 go
+Context: go/no-go at 01:00 Lagos; T0–T4 had passed and about 9 h remained before the freeze. Decision: GO. `OnceMetered.sol` is a separate contract (core untouched). `open` takes an explicit `payer` (the EIP-3009 `from`, which the spec's signature left implicit) and packs the authorization into an `Auth` struct to avoid stack-too-deep. The nonce domain is `ONCE_METERED_V1`, binding chain, contract, id, payer, seller, duration and amount. The seller check uses the PaymentIdentity payout, frozen ⇒ `IdentityFrozen`. Consequence: 9 tests (incl. a 512-run conservation fuzz), SDK `once.metered`, routes `/metered/*`, and `recipe: "metered"` in /verify.
+
+## ADR-023 — Problem figures
+Context: the prompt lets the README use the ADB and WEF figures only if re-verified. adb.org and weforum.org refused automated fetches (403). Decision: neither figure is used anywhere. Consequence: the problem section is qualitative.

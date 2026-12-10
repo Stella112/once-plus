@@ -9,7 +9,7 @@ import {IPQVerifier} from "./interfaces/IPQVerifier.sol";
 ///         an ML-DSA-signed request by the recovery key, a freeze, a delay, and the approver's sign-off.
 contract PaymentIdentity is EIP712 {
     bytes32 public constant REROUTE_TYPEHASH =
-        keccak256("Reroute(bytes32 id,address newPayout,uint64 nonce,uint64 sigDeadline)");
+        keccak256("Reroute(bytes32 id,address newPayout,uint256 nonce,uint64 sigDeadline)");
 
     struct Identity {
         address operator;
@@ -57,7 +57,7 @@ contract PaymentIdentity is EIP712 {
 
     /// @param pqVerifier_ ML-DSA-65 verifier adapter.
     /// @param delay_ Reroute delay in seconds (60 for the demo).
-    constructor(address pqVerifier_, uint64 delay_) EIP712("ONCE PaymentIdentity", "1") {
+    constructor(address pqVerifier_, uint64 delay_) EIP712("ONCE", "1") {
         if (pqVerifier_ == address(0)) revert ZeroAddress();
         pqVerifier = IPQVerifier(pqVerifier_);
         delay = delay_;

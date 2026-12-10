@@ -80,7 +80,7 @@ contract RegistryTest is Base {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("ONCE Registry"),
+                keccak256("ONCE"),
                 keccak256("1"),
                 block.chainid,
                 address(registry)
@@ -108,7 +108,7 @@ contract RegistryTest is Base {
         Document memory d = _doc(BL, AMOUNT, 1);
         bytes32 expectedId = registry.shipmentIdOf(CARRIER_ID, BL);
         vm.expectEmit(true, true, true, true);
-        emit OnceRegistry.DocumentRegistered(
+        emit OnceRegistry.Registered(
             expectedId, CARRIER_ID, EXP_ID, importer, AMOUNT, 1, d.documentHash, keccak256("ciphertext"), exporter
         );
         bytes32 id = _register(d);

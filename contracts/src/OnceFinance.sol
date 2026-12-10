@@ -28,7 +28,7 @@ contract OnceFinance is ReentrancyGuard {
 
     event ClaimOpened(bytes32 indexed shipmentId, uint256 target, uint256 repayment, uint64 expiry, uint8 maxContributors);
     event Contributed(bytes32 indexed shipmentId, address indexed lender, uint256 amount, uint256 raised);
-    event ClaimFunded(bytes32 indexed shipmentId, address indexed payout, uint256 target);
+    event Financed(bytes32 indexed shipmentId, address indexed payout, uint256 target);
     event ClaimExpired(bytes32 indexed shipmentId, uint256 raised);
     event TermsRecorded(bytes32 indexed shipmentId, address indexed lender, bytes32 termsHash);
     event ExpiredWithdrawal(bytes32 indexed shipmentId, address indexed lender, uint256 amount);
@@ -190,7 +190,7 @@ contract OnceFinance is ReentrancyGuard {
         if (complete) {
             payout = identity.payoutOf(registry.getShipment(shipmentId).exporterIdentity);
             c.funded = true;
-            emit ClaimFunded(shipmentId, payout, c.target);
+            emit Financed(shipmentId, payout, c.target);
             registry.setState(shipmentId, State.Financed);
         }
         token.safeTransferFrom(msg.sender, address(this), amount);

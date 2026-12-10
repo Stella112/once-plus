@@ -164,3 +164,12 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 - tUSD8 FiatToken balance slot on the anvil fork is located by probing storage against balanceOf (tools/anvil/local.ts); fork-only.
 - v2 contracts: Blockscout "Pass - Verified" for all five (forge verify-contract --guess-constructor-args).
 - Live demo v2: all 19 txs status as expected (2 intended reverts); balance deltas read on-chain match 0.42/0.21/0.105/0.01/0.255 with the exporter share at EXPORTER_NEW.
+
+## Revised prompt (2026-12-10)
+| Fact | Source | Result |
+|---|---|---|
+| P7 x402 EVM "exact" scheme pays with an EIP-3009 authorization | https://github.com/coinbase/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md (read 2026-12-10) | **TRUE**: the default/recommended method is EIP-3009 `transferWithAuthorization`, settled by a facilitator. The spec does not mention `receiveWithAuthorization` (ONCE's call). No Aevum facilitator, none built. |
+| P7 tUSD8 `transferWithAuthorization` | T0 P2 selector probe (earlier entry) | present (EIP-3009) |
+| ADB 2025 trade-finance gap ≈ $2.5 trillion | adb.org: publications list did not show it; search returned 403 | **UNVERIFIED**: figure not used anywhere |
+| WEF: >half of African trade-finance requests rejected, gap >$100 bn/yr | weforum.org search returned 403 | **UNVERIFIED**: figure not used anywhere |
+| Importer holds 0 tQDAY | `cast balance 0x1AD4…6Ea4` = 0 after tx 0xe66e6d120659fc9035a009408bc157f233db0539715941554e3e68672798fca7 (its 0.05 tQDAY minus 21,000 gas returned to the deployer) | 0 |

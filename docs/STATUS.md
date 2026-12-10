@@ -215,3 +215,20 @@ Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The f
 - `OncePQAccount` (contracts/src/account): 7 unit tests; `forge test` 97 passed, 4 skipped.
 - Live: one ML-DSA-65-authorized UserOperation via `EntryPoint.handleOps`, tx 0x738b3ce7…, success, 3,908,949 gas.
 - SMS relay: not built (cut order: T8 is first to cut; time kept for rehearsal).
+
+## Revised prompt (2026-12-10, from ~17:40 Lagos)
+- Zero-gas payer: importer tQDAY → 0 (tx 0xe66e6d12…); every proof-run settlement records the payer's balance before/after.
+- Public verify: `GET /api/v1/verify/:id`, `GET /api/v1/verify?carrier=&bl=`, page `/verify/:id`; SDK `once.obligations.verify`. Web vitest 12/12 (3 live-Aevum verify tests).
+- Pay page `/pay/:id` (badge only at a tQDAY balance of 0, read at signing), naira display (hidden unless `NEXT_PUBLIC_DEMO_NGN_PER_USD`), opening line, recipes table, docs/RECIPES.md, docs/X402-NOTE.md (P7 TRUE).
+- `pnpm web:e2e`: WEB E2E PASS (11 screenshots, incl. verify-page, pay-page).
+- T6.5 GO (ADR-022): `OnceMetered` 9 tests incl. 512-run fuzz. `pnpm contracts:gate`: 106 passed, 4 fork-skipped; lines 96.23%, statements 96.16%, branches 92.05%; OPCODE CHECK PASS (now including OnceMetered and OncePQAccount).
+- `pnpm proof` attempt 1: **1 of 5 complete**. Run 2 settled on-chain, but a receipt wait timed out during Aevum RPC instability (not counted); runs 3–5 hit RPC -32602. The script now retries sends and waits up to 5 min for receipts.
+
+## v3: exactly as described, plus the roadmap recipes (2026-12-10)
+
+- **Contracts:** EIP-712 domain `ONCE`/`1`; events `Registered`, `Financed`, `Delivered`, `Disputed`; Reroute typehash `Reroute(bytes32 id,address newPayout,uint256 nonce,uint64 sigDeadline)`. New: `OncePurchases` (recipe 4) and `OnceMilestones` (recipe 5). Gate: 115 tests passed, 4 skipped; coverage lines 96.26%, branches 85.12%; opcode check PASS (9 contracts).
+- **Deployed:** v3 on Aevum from block 5358604, all 8 contracts Blockscout-verified (`deployments/aevum.json`; v2 kept in `aevum-v2.json`).
+- **Formats:** `once.bl.v1`, `once.receipt.v1`, `once.mandate.v1 {agent, scope[], maxAmount, expiry, nonce}`, webhooks signed with ML-DSA over the raw body (`X-Once-Signature` base64, `X-Once-Key-Hash`), QR frames `ONCE:<i>/<n>:<base64>` with the SHA-256 in frame 1. API bodies and responses as described; errors `{error, message}`.
+- **Live on v3:** demo **PASS**. The first run stopped at step 6 because the importer held too little tUSD8. After a user-approved top-up (0.6 + 0.4 tUSD8 from the deployer; txs 0x37d3d107… and 0x39b3c74b…), `tools/demo/resume.ts` finished it from step 6, with steps 1–5 re-read from their receipts. Settlement [0x06708e93…](https://explorer-test.qday.info/tx/0x06708e93afdedf01c2fc798f715082620262fa2513d37620f8ad3ad5dab69ffa): five payouts match (exporter's share to its new wallet), payer held 0 tQDAY. The Veil envelope from the interrupted run was not kept; its ciphertextHash is on-chain.
+- **Recipes live:** metered PASS, shared purchasing PASS (incl. missed-target refund), milestones PASS (ML-DSA releases on-chain, refundRemaining). Evidence: `docs/evidence/recipes.json`, page `/recipes`.
+- **SMS relay:** `/api/v1/sms/inbound` with a **mock gateway** (no SMS provider). Frame collection and error replies checked locally; not run end-to-end against a live settlement.

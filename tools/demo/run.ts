@@ -16,7 +16,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ADDR, RPC_URL, aevum, client, repoRoot, rpc } from "../probe/lib.ts";
-import { canonicalJson, documentHash, pqSignerFromSeed, veilEncrypt, veilHash, veilKeypairFromSeed } from "@once/sdk";
+import { blDocument, canonicalJson, documentHash, pqSignerFromSeed, veilEncrypt, veilHash, veilKeypairFromSeed } from "@once/sdk";
 import { concat, stringToHex } from "viem";
 // DEMO_REHEARSAL=1 with AEVUM_RPC_URL pointing at a local anvil fork: same flow, no evidence files written.
 const REHEARSAL = process.env.DEMO_REHEARSAL === "1";
@@ -67,7 +67,12 @@ async function now() {
   return (await client.getBlock()).timestamp;
 }
 
-const content = (bl: string, amount: bigint, vessel = "MV Atlantic Dawn") => ({ blNumber: bl, vessel, voyage: "AD-112", cargo: "cocoa beans, 20 t", portOfLoading: "CIABJ", portOfDischarge: "NLRTM", payeeIdentity: dep.exporterIdentity, amount: amount.toString() });
+const content = (bl: string, amount: bigint, vessel = "MV Atlantic Dawn") => blDocument({
+  amount, blNumber: bl, carrierId: dep.carrierId, exporterIdentity: dep.exporterIdentity, importer: W.importer.address,
+  cargo: { description: "Cocoa beans", grossWeightKg: "25000", hsCode: "180100", quantity: "400", unit: "bags" },
+  consignee: "Rotterdam Foods BV", shipper: "Lagos Cocoa Exporters Ltd", issueDate: new Date().toISOString().slice(0, 10),
+  portOfLoading: "NGAPP", portOfDischarge: "NLRTM", vessel, voyage: "042W",
+});
 async function signDoc(bl: string, amount: bigint, version: number, vessel?: string) {
   const t = await now();
   const doc = {
@@ -109,7 +114,7 @@ console.log(`ONCE demo on Aevum · ${BL} → ${shipmentId}\n`);
 // 1. carrier signs BL-4471 (ECDSA + ML-DSA over one EIP-712 digest); Veil seals the full contents for the parties
 const derive = (k: string, tag: string) => keccak256(concat([process.env[k] as Hex, stringToHex(tag)]));
 const parties = { exporter: "EXPORTER_PK", lenderA: "LENDER_A_PK", lenderB: "LENDER_B_PK", lenderC: "LENDER_C_PK", importer: "IMPORTER_PK", verifier: "VERIFIER_MLDSA_SEED" } as const;
-const sealed = await veilEncrypt({ ...content(BL, 1_000_000n), consignee: "Rotterdam Foods BV", hsCode: "1801.00", packages: "400 bags" },
+const sealed = await veilEncrypt(content(BL, 1_000_000n),
   Object.entries(parties).map(([p, k]) => veilKeypairFromSeed(derive(k, "ONCE-VEIL-v1"), p).publicKey));
 const d1 = await signDoc(BL, 1_000_000n, 1);
 await tx("1", `registerDocument ${BL} (ECDSA + ML-DSA-65, Veil ciphertextHash)`, W.carrier, C.registry, "registerDocument",

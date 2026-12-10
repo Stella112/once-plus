@@ -1,0 +1,132 @@
+{
+  "network": "aevum",
+  "ranAt": "2026-12-10T18:03:55.030Z",
+  "deployment": "2026-12-10T17:45:10.106Z",
+  "runs": [
+    {
+      "recipe": "metered",
+      "title": "Recipe 3 · Metered payments (120 s session, stopped after 56 s)",
+      "id": "0x002728709b02d205b986204fe565d4ee7b27cb6720b135fd862aee7a9b19e6ee",
+      "steps": [
+        {
+          "action": "open (importer EIP-3009 authorization, relayed)",
+          "hash": "0x16e97f85335830953c2623c8b98033b74740601e63c67badcf5ea15ebe8a5348",
+          "status": "success"
+        },
+        {
+          "action": "stop by the seller's payout",
+          "hash": "0xed2edfba2b8f5b7df2db69fb66b4d9d6c79b80dc206576ffd0d97470a3979ca0",
+          "status": "success"
+        }
+      ],
+      "payouts": [
+        {
+          "label": "Fee reserve (1%)",
+          "recipient": "0x98bFeF1197609986F565bEC63c649017826812AD",
+          "amount": "560"
+        },
+        {
+          "label": "Seller (exporter identity payout)",
+          "recipient": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+          "amount": "55440"
+        },
+        {
+          "label": "Refunded to payer (unused time)",
+          "recipient": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+          "amount": "64000"
+        }
+      ],
+      "note": "Balance deltas read on-chain by pnpm metered:aevum: seller +0.05544, fee +0.00056, payer −0.056 of 0.120 escrowed. Checks: match."
+    },
+    {
+      "recipe": "shared-purchasing",
+      "title": "Recipe 4 · Shared purchasing (three co-buyers, one signature each)",
+      "id": "0xb68339495ceff238367c04f17ae1189e7590449994bb08fcce55afcf7ef9af65",
+      "steps": [
+        {
+          "action": "open purchase (confirmer = deployer)",
+          "hash": "0x009dc67f61f01d2b531078bff24137e6e49c8dff1d6710198306f9f8b3d88d32",
+          "status": "success"
+        },
+        {
+          "action": "contribute 0.015 from 0x1AD4e5… (signed by the funder, relayed)",
+          "hash": "0x93485d9631e106b337a4d47cc1e978a9673d302ff22c664c47113b5771be4305",
+          "status": "success"
+        },
+        {
+          "action": "contribute 0.01 from 0x3fA6A5… (signed by the funder, relayed)",
+          "hash": "0xb9608d3774e2404e7a56a3219c5a0efbd8069ff4f1cb0aecfd05e7ff4fd741ca",
+          "status": "success"
+        },
+        {
+          "action": "contribute 0.005 from 0xC24a75… (signed by the funder, relayed)",
+          "hash": "0xb0693d6b42dac6e81eb8a6a77d3b6d3683298662d71c2074039657aebcb06d8b",
+          "status": "success"
+        },
+        {
+          "action": "confirm delivery → Waterfall",
+          "hash": "0x0f34e79319384af6b068fa20d761010da8906148ae82c8e618396cb44211f4b4",
+          "status": "success"
+        }
+      ],
+      "payouts": [
+        {
+          "label": "Fee reserve (1%)",
+          "recipient": "0x98bFeF1197609986F565bEC63c649017826812AD",
+          "amount": "300"
+        },
+        {
+          "label": "Seller (exporter identity payout)",
+          "recipient": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+          "amount": "29700"
+        }
+      ],
+      "note": "Funders: importer 0.015, lender A 0.010, lender B 0.005. Missed-target purchase 0x8d8d59557b3ecaefcbb2aadd291fba2ed27153e5cfa25b7f060dccc84ac7cddf: lender C contributed (0x6add90839136206e4bc970da60a91a953637a542aa748a449185cf9db49da3bb) and was refunded (0xe891dcea2557a2353f3fc35cd1a20e3a4dacd635cdb5d3189ced8e4d41afea53). Checks: match."
+    },
+    {
+      "recipe": "milestones",
+      "title": "Recipe 5 · Milestone payments (3 × 0.010000, two released, one refunded)",
+      "id": "0x15b6b91a7b5595b667b4a341fd50272264161994e8cee47007a3c1099fb19027",
+      "steps": [
+        {
+          "action": "open milestones: importer escrows 0.03 with one signature (relayed)",
+          "hash": "0x12648614550256100deaa908ed357199d182e7551bb9267ebb4f2ab0669c522f",
+          "status": "success"
+        },
+        {
+          "action": "release milestone 0 (verifier ML-DSA-65 signature checked on-chain)",
+          "hash": "0x10ef8e97ac11dacd2704cb41c8bc0f366f3a2183f5c23465de4d8afd05ef7aeb",
+          "status": "success"
+        },
+        {
+          "action": "release milestone 1 (verifier ML-DSA-65 signature checked on-chain)",
+          "hash": "0xf3543f69aaa0a320a6d8cd9b985256f9468f8ecb50317f9a28acc93943488ee4",
+          "status": "success"
+        },
+        {
+          "action": "refundRemaining after the final deadline",
+          "hash": "0xf56b486dbcd80542b2af35d08b66c7fe17461327ac5ae77c8bf834956d947c3d",
+          "status": "success"
+        }
+      ],
+      "payouts": [
+        {
+          "label": "Fee reserve (1% of released)",
+          "recipient": "0x98bFeF1197609986F565bEC63c649017826812AD",
+          "amount": "200"
+        },
+        {
+          "label": "Payee (exporter identity payout)",
+          "recipient": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+          "amount": "19800"
+        },
+        {
+          "label": "Refunded to payer",
+          "recipient": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+          "amount": "10000"
+        }
+      ],
+      "note": "The payer (importer) held 0 tQDAY before and 0 after: it signed, the relayer paid gas. Checks: match."
+    }
+  ]
+}

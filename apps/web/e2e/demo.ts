@@ -188,6 +188,22 @@ try {
   await waitText(page.getByTestId("state"), "Refunded");
   await shot(page, "remedi-refunded");
 
+  step("public verify (no wallet) + pay page: same chain data as GET /api/v1/verify");
+  const h = await (await page.request.get(`${base}/api/v1/health`)).json();
+  const carrierId = h.carrierId ?? h.deployment?.carrierId;
+  for (const [bl, state, recipe] of [["BL-4471", "Settled", "trade-finance"], ["bl4472", "Refunded", "refunds"]] as const) {
+    const v = await (await page.request.get(`${base}/api/v1/verify?carrier=${carrierId}&bl=${bl}`)).json();
+    if (v.state !== state || v.recipe !== recipe || !v.attestorSignature) throw new Error(`verify ${bl}: ${JSON.stringify(v).slice(0, 300)}`);
+    await page.goto(`${base}/verify/${v.id}`);
+    await waitText(page.getByTestId("verify-state"), state);
+    if (bl === "BL-4471") {
+      await shot(page, "verify-page");
+      await page.goto(`${base}/pay/${v.id}`);
+      await waitText(page.getByTestId("pay-state"), "Settled");
+      await shot(page, "pay-page");
+    }
+  }
+
   step("8 PWA: service worker active, app shell cached");
   const sw = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;

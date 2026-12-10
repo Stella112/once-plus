@@ -67,16 +67,16 @@ export async function signAuthorization(p: {
 }
 
 // ------------------------------------------------------------------ multi-frame QR payloads
-// Format (ADR-011): frame i of n = "ONCE:<i>/<n>:<chunk>", base64url of UTF-8 canonical JSON, chunked;
-// frame 1 = "ONCE:1/<n>:<sha256hex>:<chunk>" carries the SHA-256 of the whole base64 payload.
+// Format: frame i of n = "ONCE:<i>/<n>:<base64 chunk>" (standard base64 of the UTF-8 canonical JSON, chunked);
+// frame 1 = "ONCE:1/<n>:<sha256hex>:<chunk>" also carries the SHA-256 of the whole base64 payload.
 
 const b64url = (bytes: Uint8Array) => {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(bin);
 };
 const fromB64url = (s: string) => {
-  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  const bin = atob(s);
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 };
 const FRAME = /^ONCE:(\d+)\/(\d+):(.*)$/;

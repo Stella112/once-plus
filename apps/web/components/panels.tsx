@@ -1,8 +1,9 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ngn, ngnRate } from "@/lib/ngn";
 import Link from "next/link";
 import { formatUnits, keccak256, parseUnits, stringToBytes, type Address, type Hex } from "viem";
-import { encodeFrames, normalizeBl, OfflineStatus, shipmentIdOf, VEIL_NOTICE, veilDecryptJson, veilEncrypt, veilHash, type SignedAuthorization, type StateName, type VeilEnvelope } from "@once/sdk";
+import { encodeFrames, normalizeBl, OfflineStatus, shipmentIdOf, VEIL_NOTICE, veilDecryptJson, veilEncrypt, veilHash, type SignedAuthorization, type StateName, type VeilEnvelope, blDocument } from "@once/sdk";
 import { docFromWire, docToWire, ROLE_LABEL, useOnce, VEIL_PARTIES, type Role, type VeilParty, type WireDocument } from "@/lib/client";
 import { AnimatedQR, FrameScanner } from "./qr";
 
@@ -10,8 +11,11 @@ import { AnimatedQR, FrameScanner } from "./qr";
 export const fmt = (v: bigint | undefined | null) => {
   if (v === undefined || v === null) return "—";
   const [i, f = ""] = formatUnits(v, 6).split(".");
-  return `${i}.${f.padEnd(3, "0")} tUSD8`;
+  const n = ngn(v);
+  return `${i}.${f.padEnd(3, "0")} tUSD8${n ? ` (${n})` : ""}`;
 };
+/** Visible label for the naira figures; null when no illustrative rate is set. */
+export const NgnNote = () => (ngnRate === null ? null : <p className="muted" data-testid="ngn-note">₦ figures use an illustrative rate ({ngnRate} NGN per USD) set for the demo, not a live quote.</p>);
 const short = (a?: string | null) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "—");
 const nowS = () => BigInt(Math.floor(Date.now() / 1000));
 
@@ -78,6 +82,7 @@ export function ObligationHeader() {
   return (
     <header className="top">
       <div className="brand"><b>ONCE</b><span className="muted"> · {dep.network === "aevum" ? "QDay Aevum testnet (44005)" : "local anvil fork of Aevum"}</span></div>
+      <p className="tagline" data-testid="tagline"><b>Pay right. Pay once.</b> <i>A shipment shouldn&apos;t be financeable twice, and a payment shouldn&apos;t go to the wrong account.</i> Programmable payment infrastructure for financial obligations; trade finance is the first recipe. <a href="/recipes">Recipes</a> · <a href="/proof">Proof table</a></p>
       <label>BL <input data-testid="bl-input" value={bl} onChange={(e) => setBl(e.target.value)} size={10} /></label>
       <span data-testid="state" className="badge">{o ? (o.shipment.stateName as StateName) : "not registered"}</span>
       {id && o && <Link href={`/receipts/${id}`} data-testid="receipt-link">receipt</Link>}
@@ -110,10 +115,10 @@ export function CarrierPanel() {
   const { id, o } = useObligation();
   const isRemedi = normalizeBl(bl || "X") === "BL4472";
   const [amount, setAmount] = useState(isRemedi ? "0.2" : "1");
-  const [cargo, setCargo] = useState("cocoa beans, 20 t");
+  const [cargo, setCargo] = useState("Cocoa beans");
   const [vessel, setVessel] = useState("MV Atlantic Dawn");
-  const [voyage, setVoyage] = useState("AD-112");
-  const [pol, setPol] = useState("CIABJ");
+  const [voyage, setVoyage] = useState("042W");
+  const [pol, setPol] = useState("NGAPP");
   const [pod, setPod] = useState("NLRTM");
   useEffect(() => setAmount(normalizeBl(bl || "X") === "BL4472" ? "0.2" : "1"), [bl]);
   const n = (() => { try { return normalizeBl(bl); } catch { return null; } })();
@@ -124,11 +129,11 @@ export function CarrierPanel() {
     const w = wallet("carrier"), s = pq("carrier"), importer = address("importer");
     if (!w || !s || !importer || !n) throw new Error("carrier wallet, carrier ML-DSA key and importer address are needed");
     const amt = parseUnits(amount, 6);
-    const content = { blNumber: n, vessel, voyage, cargo, portOfLoading: pol, portOfDischarge: pod, payeeIdentity: dep.exporterIdentity, amount: amt.toString() };
+    const content = blDocument({ amount: amt, blNumber: n!, carrierId: dep.carrierId, exporterIdentity: dep.exporterIdentity, importer, cargo: { description: cargo, grossWeightKg: "25000", hsCode: "180100", quantity: "400", unit: "bags" }, consignee: "Rotterdam Foods BV", shipper: "Lagos Cocoa Exporters Ltd", issueDate: new Date().toISOString().slice(0, 10), portOfLoading: pol, portOfDischarge: pod, vessel: vessel, voyage });
     const t = nowS();
     // Veil: encrypt the full BL contents to every permitted party (browser-side, works offline).
     const recipients = VEIL_PARTIES.map((p) => veil(p)?.publicKey).filter((k): k is NonNullable<typeof k> => !!k);
-    if (recipients.length) saveVeil(n, (await veilEncrypt({ ...content, consignee: "Rotterdam Foods BV", hsCode: "1801.00", packages: "400 bags" }, recipients)).envelope);
+    if (recipients.length) saveVeil(n, (await veilEncrypt(content, recipients)).envelope);
     const d = await once.documents.sign({ carrierId: dep.carrierId, blNumber: n, documentHash: once.documents.hashContent(content), exporterIdentity: dep.exporterIdentity, importer, amount: amt, verifyDeadline: t + 86_400n, version: 1, sigDeadline: t + 3600n }, s, { wallet: w });
     saveDoc(n, docToWire(d));
   });
@@ -173,7 +178,7 @@ export function CarrierPanel() {
         <Btn testId="carrier-altered" disabled={!o} onClick={() => run("Second claim with the same BL number, altered vessel: rejected on-chain", async () => {
           // same BL number, different vessel → same shipmentId; the registry reverts ShipmentExists.
           const w = wallet("carrier")!, s = pq("carrier")!, importer = address("importer")!, t = nowS(), amt = parseUnits(amount, 6);
-          const altered = { blNumber: n!, vessel: vessel + " II", voyage, cargo, portOfLoading: pol, portOfDischarge: pod, payeeIdentity: dep.exporterIdentity, amount: amt.toString() };
+          const altered = blDocument({ amount: amt, blNumber: n!, carrierId: dep.carrierId, exporterIdentity: dep.exporterIdentity, importer, cargo: { description: cargo, grossWeightKg: "25000", hsCode: "180100", quantity: "400", unit: "bags" }, consignee: "Rotterdam Foods BV", shipper: "Lagos Cocoa Exporters Ltd", issueDate: new Date().toISOString().slice(0, 10), portOfLoading: pol, portOfDischarge: pod, vessel: vessel + " II", voyage });
           const d = await once.documents.sign({ carrierId: dep.carrierId, blNumber: n!, documentHash: once.documents.hashContent(altered), exporterIdentity: dep.exporterIdentity, importer, amount: amt, verifyDeadline: t + 86_400n, version: 1, sigDeadline: t + 3600n }, s, { wallet: w });
           return expectRevert(once.documents.register(d, undefined, { wallet: w, gas: 6_000_000n }));
         })}>Try altered-vessel claim</Btn>
@@ -281,7 +286,8 @@ export function ImporterPanel() {
   });
   const relay = () => run(kind === "once.deposit.v1" ? "Escrow deposit relayed" : "Settlement relayed (one tx, all payouts)", async () => {
     const r = await fetch("/api/v1/obligations/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(auth) });
-    const body = (await r.json()) as { hash?: Hex; error?: string };
+    const body0 = (await r.json()) as { txHash?: Hex; error?: string; message?: string };
+    const body = { hash: body0.txHash, error: body0.message ?? body0.error };
     if (!r.ok || !body.hash) throw new Error(body.error ?? `relay failed (${r.status})`);
     // "Payment confirmed" only after we read the receipt ourselves.
     const rc = await once.publicClient.getTransactionReceipt({ hash: body.hash });
@@ -399,7 +405,7 @@ export function VeilViewer({ party, label = "Open Veil document" }: { party: Vei
       const env = (await r.json()) as VeilEnvelope;
       if (veilHash(env) !== h) throw new Error("envelope does not match the on-chain ciphertextHash");
       const c = await veilDecryptJson<Record<string, unknown>>(env, kp);
-      setView({ ok: true, text: Object.entries(c).filter(([k]) => k !== "payeeIdentity").map(([k, v]) => `${k}: ${v}`).join("\n") });
+      setView({ ok: true, text: Object.entries(c).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join("\n") });
     } catch (e) {
       setView({ ok: false, text: (e as Error).message });
     }

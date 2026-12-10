@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPublicClient, createWalletClient, http, keccak256, stringToBytes, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { startLocal, type LocalNet } from "../../../tools/anvil/local.ts";
-import {
+import { blDocument,
   addressesFromDeployment, aevumTestnet, authorizationNonce, createOnce, deliveryDigest, documentDigest, failureDigest,
   onceRegistryAbi, onceSettlementAbi, paymentIdentityAbi, pqSignerFromSeed, rerouteDigest, shipmentIdOf, type Once,
 } from "../src/index.ts";
@@ -53,7 +53,9 @@ describe("SDK writes against the fork", () => {
     const carrier = createWalletClient({ account: privateKeyToAccount(net.keys.carrier), chain: aevumTestnet, transport: http(net.url) });
     const pq = pqSignerFromSeed(net.seeds.carrier);
     const t = (await pc.getBlock()).timestamp;
-    const content = { blNumber: "BL1001", vessel: "MV TEST", voyage: "1", cargo: "cocoa", portOfLoading: "CIABJ", portOfDischarge: "NLRTM", payeeIdentity: net.deployment.exporterIdentity, amount: "500000" };
+    const content = blDocument({ amount: "500000", blNumber: "BL1001", carrierId: net.deployment.carrierId, exporterIdentity: net.deployment.exporterIdentity, importer: privateKeyToAccount(net.keys.importer).address,
+      cargo: { description: "Cocoa beans", grossWeightKg: "25000", hsCode: "180100", quantity: "400", unit: "bags" }, consignee: "Importer Ltd", shipper: "Exporter Ltd",
+      issueDate: "2026-12-10", portOfLoading: "NGAPP", portOfDischarge: "NLRTM", vessel: "MV Example", voyage: "042W" });
     const signed = await once.documents.sign({
       carrierId: net.deployment.carrierId, blNumber: content.blNumber, documentHash: once.documents.hashContent(content),
       exporterIdentity: net.deployment.exporterIdentity, importer: privateKeyToAccount(net.keys.importer).address,

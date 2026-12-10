@@ -72,7 +72,7 @@ describe("indexer webhooks", () => {
     expect(got).toHaveLength(5);
     for (const g of got) {
       expect(g.verdict).toEqual({ ok: true });
-      expect(g.headers["x-once-signature"].length).toBe(2 + 3309 * 2);
+      expect(atob(g.headers["x-once-signature"]).length).toBe(3309); // base64 of a 3,309-byte ML-DSA-65 signature
       expect(g.headers["x-once-key-hash"]).toBe(indexerKey.publicKeyHash);
     }
     expect(ix.state.delivered).toBe(5);
@@ -85,13 +85,13 @@ describe("indexer webhooks", () => {
     expect(got.at(-1)!.verdict.ok).toBe(true);
     expect(await ix.pollOnce()).toEqual([]); // emitted once
   });
-  it("receiver rejects tampered body, wrong key, stale timestamp, missing headers", () => {
+  it("receiver rejects tampered body, wrong key, missing headers; only the described headers", () => {
     const g = got[1];
     const tampered = g.body.replace(/"amount":"(\d+)"/, (_m, a) => `"amount":"${BigInt(a) + 1n}"`);
     expect(tampered).not.toBe(g.body);
     expect(verifyWebhook({ body: tampered, headers: g.headers, publicKey: indexerKey.publicKey })).toMatchObject({ ok: false, reason: "bad ML-DSA-65 signature" });
     expect(verifyWebhook({ body: g.body, headers: g.headers, publicKey: pqSignerFromSeed(keccak256(stringToBytes("other"))).publicKey }).ok).toBe(false);
-    expect(verifyWebhook({ body: g.body, headers: g.headers, publicKey: indexerKey.publicKey, now: Number(g.headers["x-once-timestamp"]) + 3600 })).toMatchObject({ ok: false, reason: "stale or future timestamp (replay protection)" });
+    expect(Object.keys(g.headers).map((h) => h.toLowerCase())).not.toContain("x-once-timestamp"); // described headers only
     expect(verifyWebhook({ body: g.body, headers: {}, publicKey: indexerKey.publicKey }).ok).toBe(false);
   });
 });

@@ -71,3 +71,19 @@ describe("post-quantum receipt attestation", () => {
     expect(verifyReceiptAttestation(forged, { expectedPkHash: attestor.publicKeyHash }).signatureOk).toBe(false);
   });
 });
+
+describe("once.receipt.v1", () => {
+  it("signs canonical JSON without the signature; verifies offline; detects tampering", async () => {
+    const { pqSignerFromSeed, receiptV1, signReceiptV1, verifyReceiptV1 } = await import("../src/index.ts");
+    const att = pqSignerFromSeed(("0x" + "11".repeat(32)) as `0x${string}`);
+    const base = { shipmentId: ("0x" + "ab".repeat(32)) as `0x${string}`, txHash: ("0x" + "cd".repeat(32)) as `0x${string}`, blockNumber: "7", amountIn: "1000000",
+      distributions: [{ index: "0", recipient: "0x01", amount: "420000", kind: "Lender" }], controlTo: "0x02" };
+    const r = await signReceiptV1(receiptV1(base, { chainId: 44005, finality: "Sequenced", attestorPkHash: att.publicKeyHash }), att);
+    expect(r.schema).toBe("once.receipt.v1");
+    expect(Object.keys(r).sort()).toEqual(["attestorPkHash", "blockNumber", "chainId", "controlTo", "distributions", "finality", "schema", "shipmentId", "signature", "txHash"]);
+    expect(r.signature).toMatch(/^[A-Za-z0-9+/]+=*$/);
+    expect(verifyReceiptV1(r, att.publicKey)).toMatchObject({ keyOk: true, signatureOk: true, pqFinal: false });
+    expect(verifyReceiptV1(r, att.publicKey, { finality: "ZkVerified" }).pqFinal).toBe(true);
+    expect(verifyReceiptV1({ ...r, distributions: [{ ...r.distributions[0], amount: "1" }] }, att.publicKey).signatureOk).toBe(false);
+  });
+});

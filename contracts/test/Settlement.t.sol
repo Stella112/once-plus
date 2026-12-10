@@ -164,7 +164,7 @@ contract SettlementTest is Base {
             keccak256(
                 abi.encode(
                     keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                    keccak256("ONCE Settlement"),
+                    keccak256("ONCE"),
                     keccak256("1"),
                     block.chainid,
                     address(settlement)

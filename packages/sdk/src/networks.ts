@@ -18,7 +18,7 @@ export interface DeploymentFile {
   tUSD8: Address;
   carrierId: Hex;
   exporterIdentity: Hex;
-  contracts: Record<"OnceRegistry" | "PaymentIdentity" | "OnceFinance" | "OnceSettlement" | "EthActMLDSA65Adapter", { address: Address }>;
+  contracts: Record<"OnceRegistry" | "PaymentIdentity" | "OnceFinance" | "OnceSettlement" | "EthActMLDSA65Adapter", { address: Address }> & { OnceMetered?: { address: Address }; OncePurchases?: { address: Address }; OnceMilestones?: { address: Address } };
 }
 
 export function addressesFromDeployment(d: DeploymentFile): OnceAddresses {
@@ -28,5 +28,8 @@ export function addressesFromDeployment(d: DeploymentFile): OnceAddresses {
     finance: d.contracts.OnceFinance.address,
     settlement: d.contracts.OnceSettlement.address,
     tUSD8: d.tUSD8,
+    ...(d.contracts.OnceMetered ? { metered: d.contracts.OnceMetered.address } : {}),
+    ...(d.contracts.OncePurchases ? { purchases: d.contracts.OncePurchases.address } : {}),
+    ...(d.contracts.OnceMilestones ? { milestones: d.contracts.OnceMilestones.address } : {}),
   };
 }

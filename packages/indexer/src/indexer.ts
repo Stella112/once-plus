@@ -1,5 +1,5 @@
 // ONCE indexer: polls ONCE contract logs in ≤1,000-block windows and POSTs signed webhooks.
-// Every request carries X-Once-Signature (ML-DSA-65 over keccak256(`${timestamp}.${body}`)), X-Once-Timestamp, X-Once-Key-Hash.
+// Every request carries X-Once-Signature (ML-DSA-65 over the raw JSON body, base64) and X-Once-Key-Hash.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { keccak256, parseEventLogs, stringToBytes, type Address, type Hex, type Log, type PublicClient } from "viem";
@@ -78,7 +78,7 @@ export class Indexer {
   private map(l: ReturnType<typeof parseEventLogs<typeof ABI>>[number]): WebhookPayload | null {
     const a = l.args as Record<string, unknown>;
     switch (l.eventName) {
-      case "ClaimFunded": return this.payload("claim.funded", l, { shipmentId: a.shipmentId, payout: a.payout, target: a.target });
+      case "Financed": return this.payload("claim.funded", l, { shipmentId: a.shipmentId, payout: a.payout, target: a.target });
       case "Settled":
       case "Released":
         this.state.pendingPqFinal.push({ shipmentId: a.shipmentId as Hex, txHash: l.transactionHash!, blockNumber: String(l.blockNumber) });

@@ -142,3 +142,47 @@ Deploy txs: create EthActMLDSA65Adapter [0x0eda2410…](https://explorer-test.qd
 - deploy [0x2e141a23…](https://explorer-test.qday.info/tx/0x2e141a23466def445b37b10f2ac10cfcd53d4210641d182e2ec3c476bff0c7b1) · EntryPoint deposit 0.03 tQDAY [0x5b6d7bd7…](https://explorer-test.qday.info/tx/0x5b6d7bd7ebe1869af9ebff1d9672b65c90d52c0dd79568fd4f3efe0238a975d7) · fund 0.01 tUSD8 [0xae1fb388…](https://explorer-test.qday.info/tx/0xae1fb388e613b9c7aaeec3f8dbb11f52abb42b4d4820e99dd6ba3009e37406aa)
 - `bundler.qday.info`: `eth_estimateUserOperationGas` succeeds (verificationGasLimit 0x4c4b40 = 5,000,000, the bundler's cap). `eth_sendUserOperation` returned `-32603 provider request timeout` on 3 attempts.
 - Fallback: the same ML-DSA-signed UserOperation was submitted to `EntryPoint.handleOps` by our EOA. Tx [0x738b3ce7…](https://explorer-test.qday.info/tx/0x738b3ce72aad72738deb55fa8a13deb70480d81e8f3e3de1e0daeb940e3da805): success, 3,908,949 gas, and the account's 0.01 tUSD8 moved to the deployer.
+
+## Proof runs (2026-12-10T17:15:31.498Z, `pnpm proof`): 1 of 5 complete
+
+Each run: fresh shipment 0.05 tUSD8, one claim (0.035, repay 0.03675) funded by 3 lenders, a duplicate openClaim sent as a real transaction (reverted), delivery, settlement relayed by RELAYER for an importer holding **0 tQDAY**. Payouts per run: 0.021 / 0.0105 / 0.00525 / 0.0005 / 0.01275.
+
+| Run | shipmentId | Claim tx | Duplicate claim (reverted) | Settle tx | Block | Payer tQDAY before/after | Result |
+|---|---|---|---|---|---|---|---|
+| 1 | `0x50fa4fd3…` | [0x8df60217…](https://explorer-test.qday.info/tx/0x8df602172a9208fe06dd85681e72d39d07a1e88d51c685be141ba346cd551e04) | [0x89e32468…](https://explorer-test.qday.info/tx/0x89e324680f84645ca3b6b5e928c8ca141f5c8074e11784f5089a0c196a05cd86) | [0xbe0c512a…](https://explorer-test.qday.info/tx/0xbe0c512a5ccd92525aa2bfc8aa46016afa42c68f544ab0bc32d39f8cfe7c2f30) | 5357995 | 0 / 0 | complete |
+
+## Demo run on v3 (2026-12-10T17:55:44.563Z, `pnpm demo:aevum`, resumed at step 6 after the importer tUSD8 top-up)
+
+Shipment BL4471 `0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b` · Remedi BL4472 `0xd5368931abc2e072edd288106459d6ab0c50eb4ba5acded747d2cc09ae1dc321`
+
+| Step | Action | Status | Gas | Tx |
+|---|---|---|---|---|
+| 1 | registerDocument BL4471 (ECDSA + ML-DSA-65, Veil ciphertextHash) | success | 4,063,527 | [0x56f79471…](https://explorer-test.qday.info/tx/0x56f79471f029fab72a2ef2ee8bb9d25feebd1b491182613b20471366c28be1d4) |
+| 2 | openClaim target 0.70 repay 0.735 expiry 30 min max 10 | success | 139,616 | [0xdd1b5b9a…](https://explorer-test.qday.info/tx/0xdd1b5b9aeb7ec90bc5cad784f74047b2da36b07867e97f97314b286b8f52a603) |
+| 2 | lender A approve 0.4 | success | 55,580 | [0xcb2f48c2…](https://explorer-test.qday.info/tx/0xcb2f48c2cface69ff2ff7b19912d6aae1bb2c06ea609cfb73b81344f8273715a) |
+| 2 | lender A contribute 0.4 + ML-DSA terms hash | success | 197,058 | [0x491d7aa2…](https://explorer-test.qday.info/tx/0x491d7aa2e0f8cbe1756cc8cba52575ee5997533c36a1c695ec73ea6102407ca0) |
+| 2 | lender B approve 0.2 | success | 55,580 | [0x09abacb7…](https://explorer-test.qday.info/tx/0x09abacb7d381fdbfc15d8aa55b2c8481f8f39315cc17eda351d1d565ee20d709) |
+| 2 | lender B contribute 0.2 + ML-DSA terms hash | success | 145,746 | [0x18aabb9f…](https://explorer-test.qday.info/tx/0x18aabb9f819271262c60c3edf147dc918d39ab78df8d3c029b61a769e83736d5) |
+| 2 | lender C approve 0.1 | success | 55,580 | [0x1bf7a73b…](https://explorer-test.qday.info/tx/0x1bf7a73bba00916722d0143fd5f987cba0b270bd5292e92d1f2b9fc51d7a01c1) |
+| 2 | lender C contribute 0.1 + ML-DSA terms hash | success | 191,369 | [0x140d3376…](https://explorer-test.qday.info/tx/0x140d337604b7bf92f32e86ab90f1854284050709b70e0a23473b3d1a56bebfa4) |
+| 3 | registerDocument BL4471 with altered vessel (second claim on the same BL) (expected revert: OK) | reverted | 116,457 | [0xd63a3331…](https://explorer-test.qday.info/tx/0xd63a33311c13060271074be9943d87e51cc4f675762e34e11da4fc3d2cedfa18) |
+| 3 | openClaim again on the same shipment (expected revert: OK) | reverted | 42,652 | [0x178844a6…](https://explorer-test.qday.info/tx/0x178844a649be26791a8cbc2cf3ab9917df27e8720cb919cc6c975bcafad31daa) |
+| 4 | requestReroute (recovery ML-DSA-65) → payouts frozen | success | 3,851,231 | [0xa7f30fc3…](https://explorer-test.qday.info/tx/0xa7f30fc3a77c3a9833fea0300f0e5193196a3b4a4bcbf6c751fd3aa67d5471fd) |
+| 4 | approveReroute (independent approver) | success | 30,763 | [0x1f071eea…](https://explorer-test.qday.info/tx/0x1f071eeaff7bd76123f8cf1cb32de85d406fabde00bfe35c47f61316d6494523) |
+| 4 | executeReroute (after 60 s delay) | success | 35,541 | [0xa7c187ba…](https://explorer-test.qday.info/tx/0xa7c187ba71f5cd0d968dc29f043253cc39553166c3c6afeaf24d2abaeaa6289b) |
+| 5 | confirmDelivery (carrier EIP-712) | success | 66,205 | [0x355b41a4…](https://explorer-test.qday.info/tx/0x355b41a4f4c0220f545fab82219479100c90f47a01c07bff26a597acbccf5e78) |
+| 6 | settle (importer EIP-3009 auth, relayed) → 5 payouts + BL control | success | 280,322 | [0x06708e93…](https://explorer-test.qday.info/tx/0x06708e93afdedf01c2fc798f715082620262fa2513d37620f8ad3ad5dab69ffa) |
+| 7 | registerDocument BL4472 (0.20, unfinanced) | success | 4,063,258 | [0xa53a7e36…](https://explorer-test.qday.info/tx/0xa53a7e36c001e7abfc5c597619967e144cada379cca40c4f92c5c5f18f34bdad) |
+| 7 | deposit 0.20 escrow (importer auth, relayed) | success | 157,225 | [0x5753bc4c…](https://explorer-test.qday.info/tx/0x5753bc4c8e2886b090a0b4097b5cdf6d46fd7cdb137aa8fff4b87c997d0e4b70) |
+| 7 | refund (verifier ML-DSA-65 failure attestation) | success | 3,875,963 | [0x1068d022…](https://explorer-test.qday.info/tx/0x1068d022d122c1dbf73c5e866ca886ed7d52031f90588d7a8ba1398d9e4b9e7b) |
+
+Settlement balance deltas (tUSD8, read on-chain before/after step 6): lenderA 0.42 · lenderB 0.21 · lenderC 0.105 · feeReserve 0.01 · exporterNew 0.255 · importer -1. BL controller after settlement: 0x1AD4e5a6831F5729119A50A57846664b39B36Ea4 (importer). **Five payouts match 0.420 / 0.210 / 0.105 / 0.010 / 0.255, the exporter's share to its new wallet.**
+
+Advance to the exporter when the target was met: see step 2 (last contribute tx) tUSD8. Lender terms: ML-DSA-65 signed, hashes on-chain (docs/evidence/demo-run.json). Veil ciphertextHash 0xd539a1420d8dbbc903401bd3e2de223f8fe20635a77a7ecb85698c40ce3829f1 (on-chain). Remedi refund to importer: 0.2 tUSD8. Payout after Reroute (before settlement): 0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a (EXPORTER_NEW ✓).
+
+## T6.5: time-metered escrow session (2026-12-10T18:05:25.664Z, `pnpm metered:aevum`)
+
+OnceMetered [0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3](https://explorer-test.qday.info/address/0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3) · session `0x002728709b02d205b986204fe565d4ee7b27cb6720b135fd862aee7a9b19e6ee` · 120 s at 0.120000 tUSD8 · payer (importer) holds 0 tQDAY; the relayer opened it.
+
+- open [0x16e97f85…](https://explorer-test.qday.info/tx/0x16e97f85335830953c2623c8b98033b74740601e63c67badcf5ea15ebe8a5348) (success) · stop by the seller's payout after 56 s (block time) [0xed2edfba…](https://explorer-test.qday.info/tx/0xed2edfba2b8f5b7df2db69fb66b4d9d6c79b80dc206576ffd0d97470a3979ca0) (success)
+- balance deltas: seller 0.05544 · fee reserve 0.00056 · payer -0.056 (the payer paid 0.056 and got the unused 0.064 back). Expected for 56 s: gross 0.056, fee 0.00056, seller 0.05544: **match**.

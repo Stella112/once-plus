@@ -7,6 +7,9 @@ import {PaymentIdentity} from "../src/PaymentIdentity.sol";
 import {OnceRegistry} from "../src/OnceRegistry.sol";
 import {OnceFinance} from "../src/OnceFinance.sol";
 import {OnceSettlement} from "../src/OnceSettlement.sol";
+import {OnceMetered} from "../src/OnceMetered.sol";
+import {OncePurchases} from "../src/OncePurchases.sol";
+import {OnceMilestones} from "../src/OnceMilestones.sol";
 
 /// @notice Deploys ONCE to Aevum: adapter → identity → registry → finance → settlement, wires modules,
 ///         registers the demo carrier and the exporter's payment identity.
@@ -39,6 +42,10 @@ contract Deploy is Script {
             vm.envBytes32("VERIFIER_MLDSA_PK_HASH")
         );
         registry.setModules(address(finance), address(settlement));
+        // recipes 3-5 on the same identity, token and fee reserve
+        new OnceMetered(TUSD8, address(identity), deployer, FEE_BPS);
+        new OncePurchases(TUSD8, address(identity), deployer, FEE_BPS);
+        new OnceMilestones(TUSD8, address(identity), address(adapter), deployer, FEE_BPS);
         registry.addCarrier(CARRIER_ID, vm.addr(vm.envUint("CARRIER_PK")), vm.envBytes32("CARRIER_MLDSA_PK_HASH"));
         vm.stopBroadcast();
 

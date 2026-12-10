@@ -50,7 +50,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
     /// @notice Escrowed importer payment per shipment (from `deposit`).
     mapping(bytes32 => uint256) public escrowOf;
 
-    event DeliveryConfirmed(bytes32 indexed shipmentId, uint32 version);
+    event Delivered(bytes32 indexed shipmentId, uint32 version);
     event Deposited(bytes32 indexed shipmentId, address indexed payer, uint256 amount, bytes32 attemptId);
     event Settled(bytes32 indexed shipmentId, address indexed payer, uint256 amount, bytes32 attemptId);
     event Released(bytes32 indexed shipmentId, uint256 amount);
@@ -58,7 +58,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
     event ControlTransferred(bytes32 indexed shipmentId, address indexed importer);
     event Cancelled(bytes32 indexed shipmentId, address indexed by, uint256 refunded);
     event Refunded(bytes32 indexed shipmentId, address indexed importer, uint256 amount, bool byAttestation);
-    event DisputeOpened(bytes32 indexed shipmentId, address indexed by);
+    event Disputed(bytes32 indexed shipmentId, address indexed by);
     event DisputeResolved(bytes32 indexed shipmentId, bool delivered);
     event Defaulted(bytes32 indexed shipmentId, uint256 outstanding);
 
@@ -99,7 +99,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
         address arbiter_,
         address pqVerifier_,
         bytes32 verifierPkHash_
-    ) EIP712("ONCE Settlement", "1") {
+    ) EIP712("ONCE", "1") {
         if (
             registry_ == address(0) || finance_ == address(0) || identity_ == address(0) || token_ == address(0)
                 || feeReserve_ == address(0) || arbiter_ == address(0) || pqVerifier_ == address(0)
@@ -154,7 +154,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
         (address signer, ECDSA.RecoverError err,) =
             ECDSA.tryRecover(deliveryDigest(shipmentId, sh.version, sigDeadline), carrierEcdsaSig);
         if (err != ECDSA.RecoverError.NoError || signer != c.ecdsaSigner) revert BadEcdsaSignature();
-        emit DeliveryConfirmed(shipmentId, sh.version);
+        emit Delivered(shipmentId, sh.version);
         registry.setState(shipmentId, State.Delivered);
     }
 
@@ -280,7 +280,7 @@ contract OnceSettlement is EIP712, ReentrancyGuard {
         if (sh.state != State.Financed) revert BadState(sh.state);
         if (block.timestamp <= sh.verifyDeadline) revert TooEarly();
         if (msg.sender != sh.importer && finance.contributionOf(shipmentId, msg.sender) == 0) revert NotParty();
-        emit DisputeOpened(shipmentId, msg.sender);
+        emit Disputed(shipmentId, msg.sender);
         registry.setState(shipmentId, State.Disputed);
     }
 

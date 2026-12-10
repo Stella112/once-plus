@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { explainError } from "@once/sdk";
+import { apiError, chainApiError, CODE_BY_STATUS } from "./errors";
 
 /** JSON with bigint → decimal string. */
 export function json(body: unknown, status = 200) {
@@ -8,7 +8,8 @@ export function json(body: unknown, status = 200) {
     status, headers: { "content-type": "application/json" },
   });
 }
-export const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => json({ error, ...extra }, status);
+/** Error response in the described format: {error: <code>, message, ...extra}. */
+export const fail = (status: number, message: string, extra: Record<string, unknown> = {}) => apiError(status, CODE_BY_STATUS[status] ?? "invalid_input", message, extra);
 
 export const hex32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/, "expected 0x + 64 hex chars");
 export const hexAny = z.string().regex(/^0x([0-9a-fA-F]{2})*$/, "expected 0x-prefixed hex");
@@ -27,10 +28,7 @@ export function parseParam<T extends z.ZodType>(value: unknown, schema: T): { da
   const r = schema.safeParse(value);
   return r.success ? { data: r.data } : { res: fail(400, "invalid path parameter", { issues: r.error.issues.map((i) => i.message) }) };
 }
-export function chainError(e: unknown) {
-  const x = explainError(e);
-  return fail(422, x.message, { code: x.name });
-}
+export const chainError = (e: unknown) => chainApiError(e);
 
 // ---- in-memory token bucket (per IP). Good enough for a single demo instance.
 const buckets = new Map<string, { tokens: number; at: number }>();

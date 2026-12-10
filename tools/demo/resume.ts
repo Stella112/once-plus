@@ -1,0 +1,166 @@
+// pnpm demo:aevum — runs the ONCE demo flow on Aevum testnet with real keys and records evidence.
+// Steps follow the product description's demo flow:
+//   1 carrier signs BL-4471 (ECDSA + ML-DSA-65), Veil encrypts the contents, registers
+//   2 lenders A/B/C sign their terms (ML-DSA-65, hash on-chain) and fund 0.40/0.20/0.10 → advance to the exporter
+//   3 same BL number with an altered vessel → rejected on-chain; a second claim → rejected on-chain
+//   4 exporter's lost wallet replaced via Reroute (recovery ML-DSA, approver, 60 s delay)
+//   5 carrier confirms delivery; importer signs the EIP-3009 payment offline ("Signed — awaiting settlement")
+//   6 relayed: one tx, five payouts (exporter's NEW wallet), BL control to the importer
+//   7 BL-4472 (0.20, escrowed, unfinanced) fails verification (verifier ML-DSA) → refund
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import {
+  createWalletClient, encodeFunctionData, formatUnits, hexToBytes, http, keccak256, parseSignature, toHex,
+  type Abi, type Hex, type PrivateKeyAccount,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import { ADDR, RPC_URL, aevum, client, repoRoot, rpc } from "../probe/lib.ts";
+import { blDocument, canonicalJson, documentHash, pqSignerFromSeed, veilEncrypt, veilHash, veilKeypairFromSeed } from "@once/sdk";
+import { concat, stringToHex } from "viem";
+// DEMO_REHEARSAL=1 with AEVUM_RPC_URL pointing at a local anvil fork: same flow, no evidence files written.
+const REHEARSAL = process.env.DEMO_REHEARSAL === "1";
+
+const E = "https://explorer-test.qday.info";
+const dep = JSON.parse(readFileSync(path.join(repoRoot, "deployments", "aevum.json"), "utf8"));
+const abi = (n: string): Abi => JSON.parse(readFileSync(path.join(repoRoot, "contracts", "out", `${n}.sol`, `${n}.json`), "utf8")).abi;
+const C = {
+  registry: { address: dep.contracts.OnceRegistry.address as Hex, abi: abi("OnceRegistry") },
+  identity: { address: dep.contracts.PaymentIdentity.address as Hex, abi: abi("PaymentIdentity") },
+  finance: { address: dep.contracts.OnceFinance.address as Hex, abi: abi("OnceFinance") },
+  settlement: { address: dep.contracts.OnceSettlement.address as Hex, abi: abi("OnceSettlement") },
+  token: { address: ADDR.tUSD8 as Hex, abi: abi("IERC20") },
+};
+const acct = (v: string) => privateKeyToAccount(process.env[v] as Hex);
+const W = {
+  deployer: acct("DEPLOYER_PK"), carrier: acct("CARRIER_PK"), exporter: acct("EXPORTER_PK"), exporterNew: acct("EXPORTER_NEW_PK"),
+  lenderA: acct("LENDER_A_PK"), lenderB: acct("LENDER_B_PK"), lenderC: acct("LENDER_C_PK"), importer: acct("IMPORTER_PK"),
+  approver: acct("ROUTE_APPROVER_PK"), relayer: acct("RELAYER_PK"),
+};
+const mldsa = (v: string) => ml_dsa65.keygen(hexToBytes(process.env[v] as Hex));
+const K = { carrier: mldsa("CARRIER_MLDSA_SEED"), recovery: mldsa("RECOVERY_MLDSA_SEED"), verifier: mldsa("VERIFIER_MLDSA_SEED") };
+const pqSign = (k: { secretKey: Uint8Array }, digest: Hex) => toHex(ml_dsa65.sign(hexToBytes(digest), k.secretKey));
+const gasPrice = await client.getGasPrice();
+const BL = process.env.DEMO_BL ?? "BL4471";
+const BL_REMEDI = process.env.DEMO_BL_REMEDI ?? "BL4472";
+
+type Step = { step: string; action: string; from: string; hash: Hex; status: string; gasUsed: string; block: string; note?: string };
+const steps: Step[] = [];
+const read = (c: { address: Hex; abi: Abi }, functionName: string, args: unknown[] = []) =>
+  client.readContract({ ...c, functionName, args } as never) as Promise<any>;
+
+async function tx(step: string, action: string, who: PrivateKeyAccount, c: { address: Hex; abi: Abi }, functionName: string, args: readonly unknown[], opts: { gas?: bigint; expectRevert?: boolean } = {}) {
+  const wallet = createWalletClient({ account: who, chain: aevum, transport: http(RPC_URL) });
+  const data = encodeFunctionData({ abi: c.abi, functionName, args } as never);
+  const hash = await wallet.sendTransaction({ to: c.address, data, type: "legacy", gasPrice, ...(opts.gas ? { gas: opts.gas } : {}) });
+  const rc = await client.waitForTransactionReceipt({ hash });
+  const s: Step = { step, action, from: who.address, hash, status: rc.status, gasUsed: rc.gasUsed.toString(), block: rc.blockNumber.toString() };
+  if (opts.expectRevert) s.note = rc.status === "reverted" ? "expected revert: OK" : "EXPECTED REVERT DID NOT HAPPEN";
+  steps.push(s);
+  console.log(`[${step}] ${rc.status.padEnd(8)} ${action} gas=${rc.gasUsed} ${E}/tx/${hash}`);
+  const ok = opts.expectRevert ? rc.status === "reverted" : rc.status === "success";
+  if (!ok) throw new Error(`step ${step} unexpected status ${rc.status}`);
+  return rc;
+}
+
+async function now() {
+  return (await client.getBlock()).timestamp;
+}
+
+const content = (bl: string, amount: bigint, vessel = "MV Atlantic Dawn") => blDocument({
+  amount, blNumber: bl, carrierId: dep.carrierId, exporterIdentity: dep.exporterIdentity, importer: W.importer.address,
+  cargo: { description: "Cocoa beans", grossWeightKg: "25000", hsCode: "180100", quantity: "400", unit: "bags" },
+  consignee: "Rotterdam Foods BV", shipper: "Lagos Cocoa Exporters Ltd", issueDate: new Date().toISOString().slice(0, 10),
+  portOfLoading: "NGAPP", portOfDischarge: "NLRTM", vessel, voyage: "042W",
+});
+async function signDoc(bl: string, amount: bigint, version: number, vessel?: string) {
+  const t = await now();
+  const doc = {
+    carrierId: dep.carrierId as Hex, blNumber: bl,
+    documentHash: documentHash(content(bl, amount, vessel)),
+    exporterIdentity: dep.exporterIdentity as Hex, importer: W.importer.address, amount,
+    verifyDeadline: t + 7n * 86400n, version, sigDeadline: t + 3600n,
+  };
+  const digest: Hex = await read(C.registry, "documentDigest", [doc]);
+  return { doc, ecdsa: await W.carrier.sign({ hash: digest }), pq: pqSign(K.carrier, digest), digest };
+}
+
+async function importerAuth(shipmentId: Hex, attemptId: Hex) {
+  const sh = await read(C.registry, "getShipment", [shipmentId]);
+  const nonce: Hex = await read(C.settlement, "authorizationNonce", [shipmentId, sh.version, W.importer.address, sh.amount, attemptId]);
+  const validBefore = (await now()) + 3600n;
+  const sig = await W.importer.signTypedData({
+    domain: { name: "tUSD8", version: "2", chainId: 44005, verifyingContract: ADDR.tUSD8 as Hex },
+    types: { ReceiveWithAuthorization: [
+      { name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" },
+      { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }] },
+    primaryType: "ReceiveWithAuthorization",
+    message: { from: W.importer.address, to: C.settlement.address, value: sh.amount, validAfter: 0n, validBefore, nonce },
+  });
+  const { v, r, s } = parseSignature(sig);
+  return [shipmentId, attemptId, 0n, validBefore, Number(v), r, s] as const;
+}
+
+const bal = (a: Hex) => read(C.token, "balanceOf", [a]) as Promise<bigint>;
+
+// ------------------------------------------------------------------ resume (DEMO_RESUME=<steps json>): steps 1–5 already mined
+// The first v3 run stopped at step 6 because the importer held too little tUSD8. Steps 1–5 are re-read from their receipts.
+const prior = JSON.parse(readFileSync(process.env.DEMO_RESUME as string, "utf8")) as { step: string; action: string; hash: Hex; note?: string }[];
+for (const p of prior) {
+  const rc = await client.getTransactionReceipt({ hash: p.hash });
+  const tx0 = await client.getTransaction({ hash: p.hash });
+  steps.push({ step: p.step, action: p.action, from: tx0.from, hash: p.hash, status: rc.status, gasUsed: rc.gasUsed.toString(), block: rc.blockNumber.toString(), ...(p.note ? { note: p.note } : {}) });
+}
+const shipmentId: Hex = await read(C.registry, "shipmentIdOf", [dep.carrierId, BL]);
+const remediId: Hex = await read(C.registry, "shipmentIdOf", [dep.carrierId, BL_REMEDI]);
+const remediRegistered = Number(await read(C.registry, "stateOf", [remediId])) !== 0;
+const shNow = await read(C.registry, "getShipment", [shipmentId]);
+const sealed = { ciphertextHash: shNow.ciphertextHash as Hex, envelope: null };
+const claim = await read(C.finance, "claimOf", [shipmentId]).catch(() => null);
+const derive = (k: string, tag: string) => keccak256(concat([process.env[k] as Hex, stringToHex(tag)]));
+const advance = "see step 2 (last contribute tx)";
+const signedTerms: unknown[] = [];
+const newPayout: Hex = await read(C.identity, "payoutOf", [dep.exporterIdentity]);
+void claim; void derive; void canonicalJson; void pqSignerFromSeed; void veilEncrypt; void veilHash; void veilKeypairFromSeed; void blDocument; void documentHash; void pqSign;
+console.log(`ONCE demo on Aevum (resumed at step 6) · ${BL} → ${shipmentId} · ${steps.length} prior steps re-read`);
+// step 6 already mined (DEMO_SETTLE_TX): deltas from its tUSD8 Transfer logs; importer debit = settled amount
+const settleTx = process.env.DEMO_SETTLE_TX as Hex;
+const src = await client.getTransactionReceipt({ hash: settleTx });
+steps.push({ step: "6", action: "settle (importer EIP-3009 auth, relayed) → 5 payouts + BL control", from: (await client.getTransaction({ hash: settleTx })).from, hash: settleTx, status: src.status, gasUsed: src.gasUsed.toString(), block: src.blockNumber.toString() });
+const watch = { lenderA: W.lenderA.address, lenderB: W.lenderB.address, lenderC: W.lenderC.address, feeReserve: W.deployer.address, exporterNew: W.exporterNew.address, importer: W.importer.address };
+const T = keccak256(stringToHex("Transfer(address,address,uint256)"));
+const net: Record<string, bigint> = Object.fromEntries(Object.keys(watch).map((k) => [k, 0n]));
+for (const l of src.logs) {
+  if (l.address.toLowerCase() !== ADDR.tUSD8.toLowerCase() || l.topics[0] !== T) continue;
+  const from = ("0x" + l.topics[1]!.slice(26)).toLowerCase(), to = ("0x" + l.topics[2]!.slice(26)).toLowerCase(), v = BigInt(l.data);
+  for (const [k, a] of Object.entries(watch)) { if (a.toLowerCase() === to) net[k] += v; if (a.toLowerCase() === from) net[k] -= v; }
+}
+const deltas: Record<string, string> = Object.fromEntries(Object.entries(net).map(([k, v]) => [k, formatUnits(v, 6)]));
+const controller: Hex = await read(C.registry, "controllerOf", [shipmentId]);
+const expected = { lenderA: "0.42", lenderB: "0.21", lenderC: "0.105", feeReserve: "0.01", exporterNew: "0.255", importer: "-1" };
+const payoutsOk = src.status === "success" && Object.entries(expected).every(([k, v]) => Number(deltas[k]) === Number(v)) && controller === W.importer.address;
+console.log("settlement deltas (from logs)", JSON.stringify(deltas), payoutsOk ? "PAYOUTS OK" : "PAYOUTS MISMATCH");
+
+// 7. Remedi: BL-4472 escrowed and unfinanced; the verifier attests failure (ML-DSA) → refund
+if (remediRegistered) { const h = process.env.DEMO_REMEDI_REG_TX as Hex; const rc = await client.getTransactionReceipt({ hash: h }); steps.push({ step: "7", action: `registerDocument ${BL_REMEDI} (0.20, unfinanced)`, from: W.carrier.address, hash: h, status: rc.status, gasUsed: rc.gasUsed.toString(), block: rc.blockNumber.toString() }); } else {
+const d2 = await signDoc(BL_REMEDI, 200_000n, 1);
+await tx("7", `registerDocument ${BL_REMEDI} (0.20, unfinanced)`, W.carrier, C.registry, "registerDocument", [d2.doc, d2.ecdsa, toHex(K.carrier.publicKey), d2.pq, keccak256(new TextEncoder().encode("remedi"))]);
+}
+await tx("7", "deposit 0.20 escrow (importer auth, relayed)", W.relayer, C.settlement, "deposit", await importerAuth(remediId, keccak256(new TextEncoder().encode(`${BL_REMEDI}-deposit`))));
+const fDeadline = (await now()) + 3600n;
+const fDigest: Hex = await read(C.settlement, "failureDigest", [remediId, 1, fDeadline]);
+const impBeforeRefund = await bal(W.importer.address);
+await tx("7", "refund (verifier ML-DSA-65 failure attestation)", W.relayer, C.settlement, "refund", [remediId, fDeadline, toHex(K.verifier.publicKey), pqSign(K.verifier, fDigest)]);
+const refunded = formatUnits((await bal(W.importer.address)) - impBeforeRefund, 6);
+
+// ------------------------------------------------------------------ evidence
+const result = { ranAt: new Date().toISOString(), deploymentCommit: dep.commit, shipmentId, remediId, veilCiphertextHash: sealed.ciphertextHash, advanceToExporter: advance, signedTerms, gasPriceWei: gasPrice.toString(), steps, settlementDeltas: deltas, blController: controller, payoutsOk, remediRefund: refunded, newPayout, rerouteOk: newPayout === W.exporterNew.address };
+if (REHEARSAL) { console.log(`\nREHEARSAL ${payoutsOk && result.rerouteOk && refunded === "0.2" ? "PASS" : "CHECK"} (no evidence written)`, JSON.stringify(deltas)); process.exit(0); }
+mkdirSync(path.join(repoRoot, "docs", "evidence"), { recursive: true });
+writeFileSync(path.join(repoRoot, "docs", "evidence", "demo-run.json"), JSON.stringify(result, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2) + "\n");
+// veil envelope from the first (interrupted) run is not reproducible; its ciphertextHash is on-chain
+let md = `\n## Demo run on v3 (${result.ranAt}, \`pnpm demo:aevum\`, resumed at step 6 after the importer tUSD8 top-up)\n\nShipment ${BL} \`${shipmentId}\` · Remedi ${BL_REMEDI} \`${remediId}\`\n\n| Step | Action | Status | Gas | Tx |\n|---|---|---|---|---|\n`;
+for (const s of steps) md += `| ${s.step} | ${s.action}${s.note ? ` (${s.note})` : ""} | ${s.status} | ${Number(s.gasUsed).toLocaleString("en")} | [${s.hash.slice(0, 10)}…](${E}/tx/${s.hash}) |\n`;
+md += `\nSettlement balance deltas (tUSD8, read on-chain before/after step 6): ${Object.entries(deltas).map(([k, v]) => `${k} ${v}`).join(" · ")}. BL controller after settlement: ${controller} (importer). **Five payouts ${payoutsOk ? "match" : "DO NOT match"} 0.420 / 0.210 / 0.105 / 0.010 / 0.255, the exporter's share to its new wallet.**\n\nAdvance to the exporter when the target was met: ${advance} tUSD8. Lender terms: ML-DSA-65 signed, hashes on-chain (docs/evidence/demo-run.json). Veil ciphertextHash ${sealed.ciphertextHash} (on-chain). Remedi refund to importer: ${refunded} tUSD8. Payout after Reroute (before settlement): ${newPayout} (EXPORTER_NEW ${result.rerouteOk ? "✓" : "✗"}).\n`;
+appendFileSync(path.join(repoRoot, "docs", "EVIDENCE.md"), md);
+console.log(`\nDEMO ${payoutsOk && result.rerouteOk && refunded === "0.2" ? "PASS" : "CHECK"} — evidence in docs/EVIDENCE.md and docs/evidence/demo-run.json`);

@@ -141,6 +141,517 @@
       "batch": "719707",
       "virtualBatch": "719534",
       "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:52:38.180Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:53:40.580Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:54:43.147Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:55:45.332Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:56:47.577Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:58:00.972Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719556",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T16:59:03.234Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:00:05.738Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:01:08.371Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:02:10.990Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:03:13.569Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:04:16.345Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719578",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:05:19.166Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:06:21.391Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:07:23.739Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:08:26.371Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:09:28.922Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:10:31.336Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719603",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:11:34.262Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:12:36.708Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:13:39.202Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:14:41.535Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:15:44.131Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:16:46.488Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:17:49.011Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719637",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:18:51.513Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:19:54.577Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:20:56.965Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:21:59.349Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:23:01.882Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:24:04.347Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719661",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:25:06.804Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:26:09.141Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:27:11.697Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:28:13.988Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:29:16.725Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:30:19.352Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:31:21.679Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:32:23.814Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:33:26.357Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:34:29.161Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719683",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:35:31.728Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719703",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:36:34.201Z",
+      "status": "Sequenced",
+      "batch": "719707",
+      "virtualBatch": "719703",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:37:36.439Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:38:39.201Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:39:42.041Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:40:44.394Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:41:47.039Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:42:49.415Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:43:51.564Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:44:54.202Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:45:56.794Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:46:59.245Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:48:01.876Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:49:04.254Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719749",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:50:06.202Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:51:08.612Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:52:11.151Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:53:13.756Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:54:16.560Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:55:20.934Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719786",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:56:23.614Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:57:25.955Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:58:28.822Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:59:31.266Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:00:33.803Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:01:36.195Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:02:38.405Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719821",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:03:40.555Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719839",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:04:42.950Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719839",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:05:45.550Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719839",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:06:48.169Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719839",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T18:07:50.447Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719839",
+      "verifiedBatch": "717744"
     }
   ],
   "transitions": [
@@ -149,6 +660,13 @@
       "status": "Sequenced",
       "batch": "719707",
       "virtualBatch": "719490",
+      "verifiedBatch": "717744"
+    },
+    {
+      "at": "2026-12-10T17:37:36.439Z",
+      "status": "Virtual",
+      "batch": "719707",
+      "virtualBatch": "719729",
       "verifiedBatch": "717744"
     }
   ]

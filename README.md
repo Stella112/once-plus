@@ -1,12 +1,29 @@
 # ONCE
 
-**A stablecoin payment protocol for trade finance on QDay Aevum testnet (chain 44005).**
+*"A shipment shouldn't be financeable twice, and a payment shouldn't go to the wrong account."*
 
-ONCE makes three guarantees for every shipment:
+HUMAN: <one-line founder note>
 
-1. **One financing claim per shipment, ever.** A bill of lading can be financed once, never twice.
-2. **The right recipient.** Payouts go to the payout address registered for the identity. Changing it takes a post-quantum-signed reroute, an approval and a delay, and payouts are frozen while that is pending.
-3. **One atomic settlement that pays every party.** The importer's single payment repays every lender, pays the fee and sends the rest to the exporter in one transaction, or nothing moves.
+**ONCE is programmable payment infrastructure for financial obligations on QDay Aevum testnet (chain 44005), settled in tUSD8.** An obligation, such as a shipment, an invoice, an order, a service contract or an AI agent's purchase, becomes an on-chain agreement that can be verified, financed, protected, refunded and settled automatically. Trade finance is the first recipe, not the whole product. Every recipe uses the same financial primitives, SDK and API.
+
+| Recipe | Status |
+|---|---|
+| Trade finance (flagship) | Built, live on Aevum |
+| Refunds (Remedi) | Built, live on Aevum |
+| Metered payments: pay for actual usage and recover unused funds | Built, live on Aevum |
+| Shared purchasing: several agents or businesses fund one purchase | Built, live on Aevum |
+| Milestone payments: funds released against verified progress | Built, live on Aevum |
+
+Three guarantees:
+
+1. **One claim.** A shipment can carry one financing claim, ever, within ONCE.
+2. **Right recipient.** Payouts go to a persistent payment identity that cannot be silently redirected. A change takes a post-quantum-signed reroute, an approval and a delay, and payouts are frozen while it is pending.
+3. **One settlement.** Every lender, fee and payee is paid in one atomic transaction, or nothing moves.
+
+Two product properties, each with on-chain evidence:
+
+- **One signature, no gas, no account for the payer.** The payer signs one tUSD8 authorization (EIP-3009). A relayer submits it, and the payer holds no tQDAY: the importer's balance was 0 before and after every proof-run settlement ([Proof table](docs/EVIDENCE.md)). The pay page is `/pay/<id>`. ONCE's payment authorization uses the same EIP-3009 primitive as the x402 EVM scheme ([note](docs/X402-NOTE.md)).
+- **Public verification.** Anyone, human or AI agent, can check any obligation with no login, at `GET /api/v1/verify/<id>` (or `?carrier=&bl=`, CORS open) and on the page `/verify/<id>`. Both show the same chain-read data, signed by the attestor with ML-DSA-65.
 
 Testnet only. tUSD8 is a test stablecoin.
 
@@ -34,15 +51,18 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contracts on Aevum testnet
 
-All five are source-verified on Blockscout.
+v3 (EIP-712 domain "ONCE", described event names, recipes 3–5), deployed 2026-12-10 from block 5358604. All eight are source-verified on Blockscout. Earlier deployments: [deployments/aevum-v2.json](deployments/aevum-v2.json), [deployments/aevum-v1.json](deployments/aevum-v1.json).
 
 | Contract | Address |
 |---|---|
-| OnceRegistry | [0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97](https://explorer-test.qday.info/address/0x07e0a6a88506b95400bf5e162d3ea5180e8f6e97) |
-| PaymentIdentity | [0xffd511d78868d7b0b34d06eb7ed511b804dc7abd](https://explorer-test.qday.info/address/0xffd511d78868d7b0b34d06eb7ed511b804dc7abd) |
-| OnceFinance | [0xb0907fe0969e2569366d54ef90b547367d39a790](https://explorer-test.qday.info/address/0xb0907fe0969e2569366d54ef90b547367d39a790) |
-| OnceSettlement | [0xbea30afc4189fd8fb7cef056966ccb09cc571272](https://explorer-test.qday.info/address/0xbea30afc4189fd8fb7cef056966ccb09cc571272) |
-| EthActMLDSA65Adapter | [0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077](https://explorer-test.qday.info/address/0xb6c31fb02bb1abacfcfdb502ae14ad1958e8d077) |
+| OnceRegistry | [0x56df03925e960df364c627922cd2d8360302a067](https://explorer-test.qday.info/address/0x56df03925e960df364c627922cd2d8360302a067) |
+| PaymentIdentity | [0xa1847245b4dbbd3c7c7798d70ae52c06ff149263](https://explorer-test.qday.info/address/0xa1847245b4dbbd3c7c7798d70ae52c06ff149263) |
+| OnceFinance | [0xa732e82a7692162ae7fa47e7c89d73da66feda18](https://explorer-test.qday.info/address/0xa732e82a7692162ae7fa47e7c89d73da66feda18) |
+| OnceSettlement | [0x52ba73773185ee808a5d2a33d5861022bee7e826](https://explorer-test.qday.info/address/0x52ba73773185ee808a5d2a33d5861022bee7e826) |
+| EthActMLDSA65Adapter | [0xecff19161f3c92c980689d752df7de7369bc482c](https://explorer-test.qday.info/address/0xecff19161f3c92c980689d752df7de7369bc482c) |
+| OnceMetered | [0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3](https://explorer-test.qday.info/address/0x529bf872699f250556b9b3e7bb5f1547dd3fa5c3) |
+| OncePurchases | [0x968808bdc5ee7f7b347b6fc2a018db3de49d6ad2](https://explorer-test.qday.info/address/0x968808bdc5ee7f7b347b6fc2a018db3de49d6ad2) |
+| OnceMilestones | [0x5995e457fc16c08a70cfbd1d9b2e19c088fd78da](https://explorer-test.qday.info/address/0x5995e457fc16c08a70cfbd1d9b2e19c088fd78da) |
 
 Token: tUSD8 [0x456569838f1d43009A91ebA4263147Afd7233483](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483). The ONCE agent is registered in the ERC-8004 Identity Registry as agent **1871** ([tx](https://explorer-test.qday.info/tx/0x2245a2fd366fb64b5e6ef25219efd097543e85360c8e2fbb85e890a34ba4abb0)).
 

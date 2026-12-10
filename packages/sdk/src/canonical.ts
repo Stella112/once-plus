@@ -31,23 +31,46 @@ export function canonicalJson(value: unknown): string {
   }
 }
 
-/** Bill-of-lading content covered by `documentHash`. */
+/** Cargo block of a once.bl.v1 document. Quantities are strings. */
+export interface BlCargo { description: string; grossWeightKg: string; hsCode: string; quantity: string; unit: string }
+
+/**
+ * Canonical bill of lading, schema "once.bl.v1" (keys sorted, UTF-8, no whitespace; documentHash = keccak256 of these bytes).
+ * Amounts are strings in tUSD8 base units.
+ */
 export interface BillOfLadingContent {
+  amount: string;
   blNumber: string;
+  cargo: BlCargo;
+  carrierId: Hex;
+  consignee: string;
+  currency: "tUSD8";
+  exporterIdentity: Hex;
+  importer: Hex;
+  issueDate: string;
+  portOfDischarge: string;
+  portOfLoading: string;
+  schema: "once.bl.v1";
+  shipper: string;
   vessel: string;
   voyage: string;
-  cargo: string;
-  portOfLoading: string;
-  portOfDischarge: string;
-  /** Exporter payment identity (bytes32 hex). */
-  payeeIdentity: Hex;
-  /** Amount in tUSD8 base units (6 decimals), as a decimal string. */
-  amount: string;
-  [extra: string]: unknown;
+}
+
+/** Build a once.bl.v1 document (normalizes the BL number, fixes schema and currency). */
+export function blDocument(p: Omit<BillOfLadingContent, "schema" | "currency" | "amount"> & { amount: bigint | string }): BillOfLadingContent {
+  return {
+    amount: typeof p.amount === "bigint" ? p.amount.toString() : p.amount,
+    blNumber: normalizeBl(p.blNumber),
+    cargo: { description: p.cargo.description, grossWeightKg: p.cargo.grossWeightKg, hsCode: p.cargo.hsCode, quantity: p.cargo.quantity, unit: p.cargo.unit },
+    carrierId: p.carrierId, consignee: p.consignee, currency: "tUSD8", exporterIdentity: p.exporterIdentity, importer: p.importer,
+    issueDate: p.issueDate, portOfDischarge: p.portOfDischarge, portOfLoading: p.portOfLoading, schema: "once.bl.v1",
+    shipper: p.shipper, vessel: p.vessel, voyage: p.voyage,
+  };
 }
 
 /** keccak256 of the canonical JSON of the document content. */
 export function documentHash(content: BillOfLadingContent | Record<string, unknown>): Hex {
+  // Any object hashes canonically; ONCE documents use blDocument() (once.bl.v1).
   return keccak256(stringToBytes(canonicalJson(content)));
 }
 
