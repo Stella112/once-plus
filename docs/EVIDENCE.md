@@ -87,3 +87,7 @@ All five contracts: **Pass - Verified** — OnceRegistry, EthActMLDSA65Adapter, 
 | Time (UTC) | State | Tx batch | Virtual batch | Verified batch |
 |---|---|---|---|---|
 | 2026-12-10T04:24:13.829Z | Sequenced | 718309 | 717809 | 717612 |
+
+## ERC-8004 registration (2026-12-10T08:15:12.108Z)
+
+Agent "ONCE settlement agent" registered in the ERC-8004 Identity Registry `0xF45E7f39Caba1d2055f613970575a7e7069636Be`: tx `0x2245a2fd366fb64b5e6ef25219efd097543e85360c8e2fbb85e890a34ba4abb0` (status success, gas 500272), agentId **1871**, ownerOf → `0x98bFeF1197609986F565bEC63c649017826812AD` (DEPLOYER). Card (data: URI): `0x7b226e616d65223a…`.

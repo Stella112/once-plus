@@ -146,7 +146,7 @@ Next: T1 contracts (Foundry init, OZ v5.0.2, shanghai).
 
 - MCP server (packages/mcp, @modelcontextprotocol/sdk 1.32.2): 6 tools; writes only under ML-DSA-signed mandates {scope,maxAmount,expiry}, ledgered by mandateHash.
 - Indexer + ML-DSA-signed webhooks (packages/indexer): claim.funded, settlement.confirmed, settlement.pq_final (only at ZkVerified), reroute.*, refund.executed.
-- ERC-8004: SDK ABI from the spec, all selectors verified in Aevum registry bytecode; `pnpm erc8004:plan` prepares register(agentURI). **Not sent — awaiting human OK.**
+- ERC-8004: SDK ABI from the spec, all selectors verified in Aevum registry bytecode; `pnpm erc8004:plan` prepares register(agentURI). Registered with human OK: agentId 1871, tx 0x2245a2fd…abb0 (see EVIDENCE.md).
 - AI BL reading: POST /api/v1/documents/extract, advisory only, Claude (claude-opus-5-5, structured output) only if LLM_API_KEY set; 501 → manual form otherwise. Live call not exercised (no key).
 - Fix: getBlockNumber cacheTime 0 in SDK receipts.find and indexer (stale "latest").
 
