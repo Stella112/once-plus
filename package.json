@@ -12,6 +12,8 @@
     "contracts:test": "cd contracts && forge test -vv",
     "contracts:gate": "cd contracts && forge build && forge test -vv && forge coverage --report summary && bash ../tools/check-opcodes.sh",
     "contracts:fork": "cd contracts && forge test --ffi --match-contract ForkTest --fork-url https://rpc-test.qday.info -vv",
-    "check:opcodes": "bash tools/check-opcodes.sh"
+    "check:opcodes": "bash tools/check-opcodes.sh",
+    "fund:plan": "pnpm --filter @once/tools fund:plan",
+    "fund:send": "pnpm --filter @once/tools fund:send"
   }
 }
