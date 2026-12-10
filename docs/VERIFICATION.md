@@ -150,7 +150,8 @@ These are fork gas figures, not on-chain receipts; T2 records real receipts in `
 | Fact | Status | When it gets checked |
 |---|---|---|
 | ERC-8004 registry ABI | UNVERIFIED | T6 (needs implementation source/spec) |
-| Kernel v3.1 on Aevum | UNVERIFIED | T8 |
+| Kernel v3.1 on Aevum | NOT USED (own minimal OncePQAccount instead) | T8 |
+| bundler eth_sendUserOperation with a 5M-gas ML-DSA op | FAILS (timeout ×3); estimate OK; direct handleOps OK | T8 |
 | `eth_getLogs` 1,000-block cap | Verified by docs only | T3 (SDK test that a 1,001-block range errors) |
 | `docs/idea-forge/2026-12-10-once-plus-brief.md` | **MISSING from repo** | Human to commit (see STATUS) |
 

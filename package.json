@@ -24,6 +24,7 @@
     "erc8004:plan": "pnpm --filter @once/tools exec tsx erc8004/register.ts",
     "sdk:quickstart": "pnpm --filter @once/sdk exec tsx examples/quickstart.ts",
     "web:dev": "pnpm --filter @once/web dev",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "aa:pq": "pnpm --filter @once/tools exec tsx aa/pq-account.ts"
   }
 }

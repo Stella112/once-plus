@@ -209,3 +209,9 @@ Open: v2 settlement finality (watcher running; Sequenced at batch 719707). The f
 
 ### T7 gate — fresh clone (2026-12-10): PASS except the repo URL
 `git clone --recursive` → `pnpm install` (52.8 s) → `pnpm contracts:test` 90 passed → `pnpm sdk:quickstart` (state Settled, exporter 0.255 to the new wallet) → `pnpm test` SDK 30/30, web 9/9, indexer 3/3. No TODO or unverified claims in README/docs; the one placeholder left is the public repository URL in "Setup from zero", which the human fills when the repo is published.
+
+## T8 (2026-12-10): post-quantum smart account: PASS with a fallback
+- Bundler probe: EntryPoint v0.7 supported; estimates OK; `eth_sendUserOperation` times out ×3 for a 5M verification-gas ML-DSA op.
+- `OncePQAccount` (contracts/src/account): 7 unit tests; `forge test` 97 passed, 4 skipped.
+- Live: one ML-DSA-65-authorized UserOperation via `EntryPoint.handleOps`, tx 0x738b3ce7…, success, 3,908,949 gas.
+- SMS relay: not built (cut order: T8 is first to cut; time kept for rehearsal).
