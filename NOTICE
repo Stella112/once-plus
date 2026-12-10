@@ -8,3 +8,7 @@ ONCE — third-party components and attributions
 On-chain dependencies called (not vendored):
 - eth-act ML-DSA-65 verifier at 0x3066c6fff86d50FcEC743A6CD9f363e710919919 (QDay Aevum testnet)
 - tUSD8 (Circle FiatTokenV2-based) at 0x456569838f1d43009A91ebA4263147Afd7233483
+
+Solidity dependencies (git submodules under contracts/lib):
+- OpenZeppelin Contracts v5.0.2 (MIT) — https://github.com/OpenZeppelin/openzeppelin-contracts
+- forge-std v1.17.0 (MIT/Apache-2.0) — https://github.com/foundry-rs/forge-std

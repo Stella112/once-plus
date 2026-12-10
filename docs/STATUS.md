@@ -6,12 +6,41 @@ Deadline: submission **2026-12-11 08:00 UTC**; feature freeze **2026-12-11 03:00
 
 | Tier | State | Blocked on |
 |---|---|---|
-| T0 Verify platform | **GATE PASS** (P6 WARN: no `.env`) | — |
-| T1 Contracts + attack suite | next | brief file missing (needed for demo-flow details, not for contract code) |
-| T2 Deploy on Aevum | pending | human: `.env` + faucet funding (ADR-003) |
+| T0 Verify platform | **GATE PASS** | — |
+| T1 Contracts + attack suite | **GATE PASS** | — |
+| T2 Deploy on Aevum | next | human: faucet funding of DEPLOYER (tQDAY) + IMPORTER (tUSD8); brief file |
 | T3–T8 | pending | — |
 
 ## Log
+
+### 2026-12-10: T1 gate: PASS
+
+Gate: `forge build && forge test -vv && forge coverage --report summary && bash tools/check-opcodes.sh`
+(`pnpm contracts:gate`); full output in `docs/t1-gate.log`.
+
+```
+Ran 9 test suites: 86 tests passed, 0 failed, 4 skipped (90 total)   # 4 skipped = fork tests (need --fork-url)
+  RegistryTest 13 · IdentityTest 6 · FinanceTest 10 · SettlementTest 23 · AdapterTest 4
+  AttacksTest 25 (all test_attack_* PASS) · FuzzTest 3 (512 runs each) · InvariantTest 5 invariants + sanity
+| src/OnceFinance.sol                   | 100.00% (75/75)   | 99.02% stmts  | 96.00% branches  |
+| src/OnceRegistry.sol                  | 100.00% (108/108) | 100.00%       | 100.00%          |
+| src/OnceSettlement.sol                | 100.00% (141/141) | 98.54%        | 88.89%           |
+| src/PaymentIdentity.sol               | 100.00% (59/59)   | 100.00%       | 100.00%          |
+| src/adapters/EthActMLDSA65Adapter.sol | 100.00% (8/8)     | 100.00%       | 100.00%          |
+EthActMLDSA65Adapter evm=shanghai forbidden=0 · OnceRegistry 0 · PaymentIdentity 0 · OnceFinance 0 · OnceSettlement 0
+OPCODE CHECK: PASS
+```
+
+Fork test (`pnpm contracts:fork`; REAL tUSD8 + REAL ML-DSA verifier, ML-DSA-65 signatures via FFI):
+```
+[PASS] test_fork_fullDemoFlow()   registerDocument gas (incl. ML-DSA verify): 4294559 · settle gas (5 payouts): 384297
+[PASS] test_fork_remediRefundByAttestation()
+[PASS] test_fork_rerouteWithRealRecoveryKey()
+[PASS] test_fork_secondClaimAndForgedPqKeyRejected()
+Suite result: ok. 4 passed; 0 failed
+```
+Demo payouts verified in both mock and fork runs: 0.420000 / 0.210000 / 0.105000 / 0.010000 / 0.255000 tUSD8.
+Design choices made during T1: ADR-006 … ADR-009.
 
 ### 2026-12-10 ~02:46 UTC: T0 gate (`pnpm probe:all`): PASS
 
@@ -31,8 +60,8 @@ Next: T1 contracts (Foundry init, OZ v5.0.2, shanghai).
 
 ## Needs the human
 
-1. **Commit the brief** to `docs/idea-forge/2026-12-10-once-plus-brief.md` (it is not in the repo).
-2. **Create `.env`**: either `pnpm keys:init` (random testnet keys; prints addresses only) or by
-   hand from `.env.example`.
-3. **Fund the wallets** from the faucet per ADR-003 (1.45 tQDAY, 1.9 tUSD8 in total), then run
-   `pnpm probe:all` to see the P6 funding table.
+1. **Commit the brief** to `docs/idea-forge/2026-12-10-once-plus-brief.md` (still missing).
+2. ~~Create `.env`~~ done 2026-12-10 via `pnpm keys:init` (at the human's request).
+3. **Fund** DEPLOYER `0x98bFeF1197609986F565bEC63c649017826812AD` with ≥ 1.5 tQDAY and
+   IMPORTER `0x1AD4e5a6831F5729119A50A57846664b39B36Ea4` with ≥ 1.9 tUSD8 (https://faucet.qday.info
+   or Discord `/faucet`). T2 then splits these to the other wallets (transfers shown for approval first).

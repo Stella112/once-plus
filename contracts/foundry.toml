@@ -22,9 +22,6 @@ runs = 128
 depth = 64
 fail_on_revert = false
 
-# Fork profile: real tUSD8 + live ML-DSA verifier; ffi signs ML-DSA with tools/mldsa/cli.ts
-[profile.fork]
-ffi = true
 
 [rpc_endpoints]
 aevum = "${AEVUM_RPC_URL}"

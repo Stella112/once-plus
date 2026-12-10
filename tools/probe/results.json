@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-10T02:46:14.005Z",
+  "ranAt": "2026-12-10T03:11:30.283Z",
   "results": [
     {
       "id": "P1",
@@ -7,8 +7,8 @@
       "status": "PASS",
       "facts": {
         "chainId": 44005,
-        "latestBlock": "5331054",
-        "blockTimestamp": "2026-12-10T02:45:50.000Z",
+        "latestBlock": "5332207",
+        "blockTimestamp": "2026-12-10T03:10:54.000Z",
         "blockGasLimit": "30000000",
         "baseFeePerGas": "7",
         "eth_gasPrice_wei": "1000000000",
@@ -84,18 +84,18 @@
       "title": "Abelian zkEVM finality RPC",
       "status": "PASS",
       "facts": {
-        "block": "5331067",
+        "block": "5332219",
         "zkevm_batchNumberByBlockNumber": {
-          "result": "0xaf4fe"
+          "result": "0xaf587"
         },
         "zkevm_batchNumber": {
-          "result": "0xaf4ff"
+          "result": "0xaf587"
         },
         "zkevm_virtualBatchNumber": {
-          "result": "0xaf336"
+          "result": "0xaf362"
         },
         "zkevm_verifiedBatchNumber": {
-          "result": "0xaf2b4"
+          "result": "0xaf2e6"
         }
       },
       "notes": []
@@ -108,84 +108,104 @@
         "wallets": [
           {
             "var": "DEPLOYER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x98bFeF1197609986F565bEC63c649017826812AD",
+            "tQDAY": "0",
+            "needTQDAY": "0.5",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           },
           {
             "var": "CARRIER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x99bFa43926C1E1f40C2479600810042662925a6C",
+            "tQDAY": "0",
+            "needTQDAY": "0.2",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           },
           {
             "var": "EXPORTER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x55bB56C396E4028E0c69A96e73AeDF8f85772c73",
+            "tQDAY": "0",
+            "needTQDAY": "0.1",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           },
           {
             "var": "EXPORTER_NEW_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x3c455D2Acdb4DE047137db1cE41D21D00FC00A7a",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           },
           {
             "var": "LENDER_A_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x3fA6A52Ebe94420Ac259FeEb74eb812aA8E321a4",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "0.4",
+            "status": "TOP UP tQDAY+tUSD8"
           },
           {
             "var": "LENDER_B_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0xC24a758432828BE78637CDa8bA36e8B4379541Ad",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "0.2",
+            "status": "TOP UP tQDAY+tUSD8"
           },
           {
             "var": "LENDER_C_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0xD0a8dd7176f8A7e109b91dc9B5908AE3BF90e6BF",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "0.1",
+            "status": "TOP UP tQDAY+tUSD8"
           },
           {
             "var": "IMPORTER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0x1AD4e5a6831F5729119A50A57846664b39B36Ea4",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "1.2",
+            "status": "TOP UP tQDAY+tUSD8"
           },
           {
             "var": "ROUTE_APPROVER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0xA72fF1752f316DB8141d79edfAAa02F5Cd4B3267",
+            "tQDAY": "0",
+            "needTQDAY": "0.05",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           },
           {
             "var": "RELAYER_PK",
-            "address": "NOT SET",
-            "tQDAY": "-",
-            "tUSD8": "-",
-            "status": "MISSING KEY"
+            "address": "0xA487d615505be571A3d4c6BD0C31358c91559326",
+            "tQDAY": "0",
+            "needTQDAY": "0.3",
+            "tUSD8": "0",
+            "needTUSD8": "0",
+            "status": "TOP UP tQDAY"
           }
         ],
         "mldsaSeeds": {
-          "CARRIER_MLDSA_SEED": "NOT SET",
-          "RECOVERY_MLDSA_SEED": "NOT SET",
-          "VERIFIER_MLDSA_SEED": "NOT SET",
-          "ATTESTOR_MLDSA_SEED": "NOT SET"
+          "CARRIER_MLDSA_SEED": "ok, pkHash=0xea64f365fc…b9f3fda59e",
+          "RECOVERY_MLDSA_SEED": "ok, pkHash=0x6dd74fe5e7…6ab49fe40c",
+          "VERIFIER_MLDSA_SEED": "ok, pkHash=0x43b2a00cdd…f1e99117e6",
+          "ATTESTOR_MLDSA_SEED": "ok, pkHash=0xda93203469…5b200a4fb4"
         }
       },
       "notes": [
-        "14 wallet(s)/seed(s) missing or underfunded"
+        "10 wallet(s)/seed(s) missing or underfunded"
       ]
     }
   ]

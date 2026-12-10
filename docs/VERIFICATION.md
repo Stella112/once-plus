@@ -24,6 +24,11 @@ Probe run: **2026-12-10T02:46:14Z** against `https://rpc-test.qday.info`.
 (`opts.context` defaults to empty; `opts.extraEntropy: false` gives deterministic signing),
 `ml_dsa65.verify(sig, msg, publicKey, opts?)`, `ml_dsa65.internal.sign/verify` (no M′ framing).
 
+Solidity toolchain (T1, 2026-12-10): solc **0.8.24**, `evm_version = shanghai` (artifact metadata
+`evmVersion: shanghai` for every deployable contract; see `tools/check-opcodes.sh`). OpenZeppelin
+Contracts **v5.0.2** (`git tag --points-at HEAD` → `v5.0.2`, commit dbb6104c; `grep -rlE "Transient|tstore|tload|mcopy"`
+over `contracts/` → no matches). forge-std **v1.17.0** (f3dae6e6).
+
 ## P1 — Chain — PASS
 
 | Fact | Value | Source |
@@ -111,6 +116,17 @@ trusted batch by ~587 batches.
 No `.env` exists. All 10 key variables and 4 ML-DSA seeds are `NOT SET`. Re-run `pnpm probe:all`
 after the human creates `.env`; P6 then prints addresses, balances and what to top up.
 Funding targets: see DECISIONS ADR-003.
+
+## T1 fork measurements (2026-12-10, local fork of Aevum, real tUSD8 + real verifier)
+
+| Fact | Value |
+|---|---|
+| `registerDocument` gas incl. on-chain ML-DSA-65 verify | 4,294,559 |
+| `settle` gas (EIP-3009 pull + 5 payouts + BL control transfer) | 384,297 |
+| Real tUSD8 accepts `receiveWithAuthorization` redeemed by OnceSettlement with the ONCE nonce | yes (`test_fork_fullDemoFlow`) |
+| `deal` works on tUSD8 storage in a fork | yes (fork only) |
+
+These are fork gas figures, not on-chain receipts; T2 records real receipts in `docs/EVIDENCE.md`.
 
 ## Still REPORTED / UNVERIFIED
 

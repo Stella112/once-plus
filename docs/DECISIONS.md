@@ -55,3 +55,45 @@
   reuse rejection.
 - **Consequence:** A user cannot front-run by redeeming the authorization elsewhere: only this
   contract can redeem it, and the nonce binds it to (shipment, version, payer, amount, attempt).
+
+## ADR-006: QidMLDSAAdapter not built
+- **Context:** §7 lists `QidMLDSAAdapter` as the fallback verifier. P3 proved the live eth-act verifier
+  works (ADR-002). The qID `MLDSAKeyStore` ABI is REPORTED only, and no deployed address is known.
+- **Decision:** Do not write the qID adapter. Writing it now would mean guessing an unverified ABI (§2.1).
+  If the live verifier regresses before the deadline, vendor qID (MIT) and write the adapter against its source.
+- **Consequence:** One IPQVerifier implementation in `src/` (EthActMLDSA65Adapter) plus a unit-test-only mock.
+
+## ADR-007: Amendments cannot change commercial terms
+- **Context:** §7 allows `amendDocument` while Registered or FinancingOpen but does not say which fields
+  may change. Changing `amount`/`importer` mid-financing could strand lenders (Underpaid) or break escrow.
+- **Decision:** An amendment must keep `importer`, `amount` and `exporterIdentity` (`BadAmendment`); it may
+  change `documentHash` (e.g. vessel), `verifyDeadline` and `ciphertextHash`. It needs a strictly greater
+  `version` and both carrier signatures. Settlement authorizations bind `version`, so an amendment
+  invalidates outstanding unredeemed importer authorizations (they must re-sign).
+- **Consequence:** A commercial change requires a new BL number (new shipment).
+
+## ADR-008: Edge Disputed → Delivered (conflict in §7, safer choice)
+- **Context:** §7's edge list says `Disputed→(Settled|Defaulted)`, but `resolveDispute(delivered=true)`
+  says "→ Delivered path". With no escrow, settling directly is impossible: the importer's authorization
+  has to be redeemed via `settle`, which requires `Delivered`.
+- **Decision:** `resolveDispute(true)`: if escrow exists, distribute it immediately (Disputed→Settled);
+  otherwise move to Delivered (added edge Disputed→Delivered) so the importer settles normally.
+  `resolveDispute(false)` → Defaulted, escrow (if any) back to the importer, `Defaulted(id, repayment)` emitted.
+- **Consequence:** No new money path: Delivered still requires the full payment through the Waterfall.
+
+## ADR-009: Smaller safety choices inside §7's scope
+- **Cancelled Reroute burns the nonce**, so the cancelled request's ML-DSA signature cannot be replayed.
+- **Payout freeze also blocks** `openClaim`, completing a contribution, `registerDocument` (the BL token would mint
+  to a payout being replaced), `settle`, `release` and `resolveDispute(true)`. All of these revert `IdentityFrozen`.
+- **`openClaim` requires `repayment + fee ≤ amount`** (`BadTerms`), so a funded claim can always be repaid in
+  full at settlement. `Underpaid` remains as a defensive check.
+- **`ClaimExists` is defensive.** A shipment never returns to `Registered`, so the state check fires first.
+  Either way a second claim always reverts; `test_attack_secondClaim` covers it.
+- **`ciphertextHash` is unsigned metadata.** A front-runner could set a wrong value only on first registration.
+  Veil clients check the decrypted plaintext against the signed `documentHash`, so a wrong value causes a decrypt
+  failure, never deception. The carrier fixes it with `amendDocument`.
+- **BL numbers are 1–64 bytes**, A–Z/0–9 only. `BL-4471` normalises to `BL4471` (SDK strips other characters, uppercases).
+- **Each contract has its own EIP-712 domain**: `ONCE Registry`/1, `ONCE PaymentIdentity`/1, `ONCE Settlement`/1.
+- **`FinancingExpired` can only be refunded**, following §7's edge list. Delivery after an expired claim is
+  not possible. Logged in IDEAS-LATER.
+- **Settlement checks its balance delta after `receiveWithAuthorization`** (`PaymentNotReceived`).

@@ -7,6 +7,11 @@
   },
   "scripts": {
     "probe:all": "pnpm --filter @once/tools probe:all",
-    "keys:init": "pnpm --filter @once/tools keys:init"
+    "keys:init": "pnpm --filter @once/tools keys:init",
+    "contracts:build": "cd contracts && forge build",
+    "contracts:test": "cd contracts && forge test -vv",
+    "contracts:gate": "cd contracts && forge build && forge test -vv && forge coverage --report summary && bash ../tools/check-opcodes.sh",
+    "contracts:fork": "cd contracts && forge test --ffi --match-contract ForkTest --fork-url https://rpc-test.qday.info -vv",
+    "check:opcodes": "bash tools/check-opcodes.sh"
   }
 }
