@@ -52,8 +52,9 @@ export function useObligation(): ObligationView {
 }
 
 function Btn({ onClick, children, testId, disabled }: { onClick: () => void; children: React.ReactNode; testId: string; disabled?: boolean }) {
-  const { busy } = useOnce();
-  return <button type="button" data-testid={testId} disabled={disabled || !!busy} onClick={onClick}>{children}</button>;
+  const { busy, address } = useOnce();
+  const viewOnly = !(["carrier", "exporter", "lenderA", "importer"] as Role[]).some((r) => address(r));
+  return <button type="button" data-testid={testId} disabled={disabled || !!busy || viewOnly} title={viewOnly ? "Connect a testnet wallet to send this transaction" : undefined} onClick={onClick}>{children}</button>;
 }
 function KeyBadge({ role }: { role: Role }) {
   const { address, walletSource } = useOnce();
