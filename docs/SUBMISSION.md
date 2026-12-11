@@ -160,14 +160,16 @@ The Foundry suite (over 100 tests, including fuzz and invariant tests) targets d
 
 ONCE prevents duplicate financing within its participating registry. It does not claim to prevent financing outside the protocol, independently verify physical cargo or confer legal ownership through its document token.
 
-## Roadmap
+## What's next
 
-- SMS relay, so traders with weak internet can submit signed authorizations by text (a webhook and mock gateway exist today).
-- Fiat on and off ramps.
-- Real carrier and bank integrations.
-- KYC for registered identities.
-- Partial re-pledging of financed documents.
-- Post-quantum smart account (`OncePQAccount`, an ERC-4337 account only ML-DSA-65 can authorize; it has run on testnet, and goes live once the bundler can carry its validation).
+ONCE is built to keep going after the hackathon. The contracts, SDK, API and five recipes are live; the next steps take it from testnet to real trade:
+
+1. **Pilot with one trade corridor.** Run a Nigeria-to-Europe cocoa shipment end to end with a real exporter, one carrier and a small lender pool, on testnet first.
+2. **SMS relay.** Let traders with weak internet submit signed payment authorizations by text. The webhook and a mock gateway already exist; next is a live SMS provider.
+3. **Carrier and bank integrations.** Accept bills of lading from an eBL platform and connect lenders' existing systems through the REST API and signed webhooks.
+4. **Fiat on and off ramps, plus KYC** for registered identities, so businesses can enter and exit in local currency.
+5. **Post-quantum smart account.** `OncePQAccount` (an ERC-4337 account that only ML-DSA-65 can authorize) already ran on testnet; it goes to users once the bundler can carry its validation, and after QDay Phase 2 post-quantum signatures can carry the transactions too.
+6. **External audit, then mainnet** when Aevum mainnet is available.
 
 ## Business Model
 

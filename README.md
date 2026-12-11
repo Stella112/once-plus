@@ -211,6 +211,17 @@ Contract tests: 90 passed, plus 4 fork tests against real tUSD8 and the real ML-
 - **Post-quantum smart account (T8, experimental):** `OncePQAccount` is an ERC-4337 account that only ML-DSA-65 can authorize. It ran live on Aevum (see EVIDENCE.md). The public bundler times out on its 3.9M-gas validation, so the operation was submitted to EntryPoint directly.
 - **Post-quantum smart account (T8, experimental):** `OncePQAccount` is an ERC-4337 account that only ML-DSA-65 can authorize, and it ran live on Aevum (EVIDENCE.md). The public bundler times out on its 3.9M-gas validation, so the operation was submitted to EntryPoint directly.
 
+## What's next
+
+ONCE is built to keep going after the hackathon. The contracts, SDK, API and five recipes are live; the next steps take it from testnet to real trade:
+
+1. **Pilot with one trade corridor.** Run a Nigeria-to-Europe cocoa shipment end to end with a real exporter, one carrier and a small lender pool, on testnet first.
+2. **SMS relay.** Let traders with weak internet submit signed payment authorizations by text. The webhook and a mock gateway already exist; next is a live SMS provider.
+3. **Carrier and bank integrations.** Accept bills of lading from an eBL platform and connect lenders' existing systems through the REST API and signed webhooks.
+4. **Fiat on and off ramps, plus KYC** for registered identities, so businesses can enter and exit in local currency.
+5. **Post-quantum smart account.** `OncePQAccount` (an ERC-4337 account that only ML-DSA-65 can authorize) already ran on testnet; it goes to users once the bundler can carry its validation, and after QDay Phase 2 post-quantum signatures can carry the transactions too.
+6. **External audit, then mainnet** when Aevum mainnet is available.
+
 ## Setup from zero
 
 You need Node 22 or later, pnpm 10, Foundry and git.
