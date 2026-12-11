@@ -1,0 +1,15 @@
+# Never upload secrets or local build output
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/node_modules
+apps/web/.next
+apps/web/.next-*
+contracts/cache
+contracts/broadcast
+contracts/lib
+docs/video/build
+data
+contracts/out
