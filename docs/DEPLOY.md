@@ -21,7 +21,9 @@ The dashboard and the REST API (`apps/web`) run as one Next.js app. Hosting is o
 | `NEXT_PUBLIC_ATTESTOR_PK_HASH` | optional, the attestor key hash | Pins the attestor key on the receipt page |
 | `NEXT_PUBLIC_DEMO_NGN_PER_USD` | optional | Naira display, labelled "illustrative rate"; leave unset to keep it off |
 
-**Do not set any `NEXT_PUBLIC_DEMO_*_PK` variable on a public deploy.** `NEXT_PUBLIC_` values are built into the JavaScript every visitor downloads, so anyone could take those wallets' testnet funds. Without them the dashboard is read-only for the demo panels; the public verify page, the pay page (with the visitor's own wallet), receipts, `/proof` and `/recipes` all work.
+**Current deploy (2026-12-11):** the owner chose to set the `NEXT_PUBLIC_DEMO_*` testnet keys on once-plus.vercel.app so visitors can click through every role. No deployer or admin key is among them. Rotate these wallets after judging.
+
+**Default advice: do not set any `NEXT_PUBLIC_DEMO_*_PK` variable on a public deploy.** `NEXT_PUBLIC_` values are built into the JavaScript every visitor downloads, so anyone could take those wallets' testnet funds. Without them the dashboard is read-only for the demo panels; the public verify page, the pay page (with the visitor's own wallet), receipts, `/proof` and `/recipes` all work.
 
 The relayer key on a public site can be spent on gas by anyone who sends valid relays (it can never move user funds: the contracts re-derive every nonce). Keep only a small tQDAY balance on it. The relay routes are rate-limited per IP (6 per minute), per serverless instance.
 
