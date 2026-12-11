@@ -1,7 +1,7 @@
 "use client";
 import { OnceProvider } from "@/lib/client";
 import type { PublicDeployment } from "@/lib/deployment";
-import { ActivityLog, NgnNote, CarrierPanel, ExporterPanel, ImporterPanel, LenderPanel, ObligationHeader, ObligationProvider, RecoveryPanel, VerifierPanel } from "./panels";
+import { ActivityLog, NgnNote, CarrierPanel, ExporterPanel, ImporterPanel, LenderPanel, ObligationHeader, ObligationProvider, RecoveryPanel, VerifierPanel, ViewModeBanner } from "./panels";
 
 export function Dashboard({ dep }: { dep: PublicDeployment }) {
   return (
@@ -9,6 +9,7 @@ export function Dashboard({ dep }: { dep: PublicDeployment }) {
       <ObligationProvider>
       <ObligationHeader />
           <NgnNote />
+      <ViewModeBanner />
       <main className="board">
         <CarrierPanel />
         <ExporterPanel />

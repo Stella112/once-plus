@@ -58,7 +58,7 @@ function Btn({ onClick, children, testId, disabled }: { onClick: () => void; chi
 function KeyBadge({ role }: { role: Role }) {
   const { address, walletSource } = useOnce();
   const a = address(role);
-  if (!a) return <span className="badge warn">no wallet: set NEXT_PUBLIC_DEMO_* or use an injected wallet</span>;
+  if (!a) return <span className="badge" title="Connect a testnet wallet to act in this role">View only</span>;
   return <span className="badge key" title={a}>{walletSource === "demo" ? "TESTNET DEMO KEY" : "Injected wallet"} · {short(a)}</span>;
 }
 function Status({ text, testId, tone = "ok" }: { text: string; testId: string; tone?: "ok" | "wait" | "bad" }) {
@@ -79,18 +79,19 @@ async function expectRevert(p: Promise<{ hash: Hex }>): Promise<{ hash: Hex }> {
 export function ObligationHeader() {
   const { bl, setBl, offline, manualOffline, setManualOffline, walletSource, setWalletSource, dep } = useOnce();
   const { id, o, verified } = useObligation();
+  const state = o ? (o.shipment.stateName as StateName) : verified ? "not registered yet" : "checking the chain…";
   return (
     <header className="top">
       <div className="brand"><b>ONCE</b><span className="muted"> · {dep.network === "aevum" ? "QDay Aevum testnet (44005)" : "local anvil fork of Aevum"}</span></div>
-      <p className="tagline" data-testid="tagline"><b>Pay right. Pay once.</b> <i>A shipment shouldn&apos;t be financeable twice, and a payment shouldn&apos;t go to the wrong account.</i> Programmable payment infrastructure for financial obligations; trade finance is the first recipe. <a href="/recipes">Recipes</a> · <a href="/proof">Proof table</a></p>
-      <label>BL <input data-testid="bl-input" value={bl} onChange={(e) => setBl(e.target.value)} size={10} /></label>
-      <span data-testid="state" className="badge">{o ? (o.shipment.stateName as StateName) : "not registered"}</span>
+      <p className="tagline" data-testid="tagline"><b>Pay right. Pay once.</b> One shipment, one financing claim, one settlement. Type a bill of lading number to see its live state.</p>
+      <label>Bill of lading <input data-testid="bl-input" value={bl} onChange={(e) => setBl(e.target.value)} size={10} /></label>
+      <span data-testid="state" className={`badge ${o ? "good" : ""}`}>{state}</span>
       {id && o && <Link href={`/receipts/${id}`} data-testid="receipt-link">receipt</Link>}
       <span className="muted" data-testid="last-verified">{verified ? `${OfflineStatus.LastVerified}: block ${verified.block} · ${verified.time.toLocaleTimeString()}` : ""}</span>
       <span className="spacer" />
       <select value={walletSource} onChange={(e) => setWalletSource(e.target.value as "demo" | "injected")} aria-label="wallet source">
-        <option value="demo">Demo keys (testnet)</option>
-        <option value="injected">Injected wallet</option>
+        <option value="demo">Testnet demo wallets</option>
+        <option value="injected">My browser wallet</option>
       </select>
       <label className={`toggle ${offline ? "off" : "on"}`}>
         <input type="checkbox" data-testid="offline-toggle" checked={manualOffline} onChange={(e) => setManualOffline(e.target.checked)} /> Offline
@@ -451,6 +452,28 @@ export function ActivityLog() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Shown when no role has a wallet (the public site): explains what a visitor can do instead of showing disabled buttons only. */
+export function ViewModeBanner() {
+  const { address, setWalletSource } = useOnce();
+  const { id } = useObligation();
+  const roles: Role[] = ["carrier", "exporter", "lenderA", "importer"];
+  if (roles.some((r) => address(r))) return null;
+  return (
+    <section className="viewmode" data-testid="view-mode">
+      <div>
+        <h2>You&apos;re looking at the live contracts</h2>
+        <p>Every panel below reads QDay Aevum testnet in real time. Acting as the carrier, a lender or the buyer sends real transactions, so it needs a testnet wallet. Without one, here is the fastest way to see ONCE work:</p>
+      </div>
+      <div className="vm-actions">
+        <Link className="button" href="/replay">Watch the real run, step by step</Link>
+        {id && <Link className="button light" href={`/receipts/${id}`}>One payment, five payouts</Link>}
+        <Link className="button light" href="/attacks">5 frauds, all blocked</Link>
+        <button type="button" className="link" onClick={() => setWalletSource("injected")}>Connect my browser wallet</button>
+      </div>
     </section>
   );
 }

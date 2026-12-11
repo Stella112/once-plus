@@ -85,3 +85,9 @@ ol.replay { padding-left:22px; } ol.replay li { padding:7px 0; border-bottom:1px
 .veil { margin-top:6px; } .veil pre { white-space:pre-wrap; font-size:12px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
 .veil-ok { color:var(--ok); } .attest { margin-top:18px; padding-top:10px; border-top:1px solid var(--line); }
 .ai input[type=file] { font-size:11px; }
+
+.viewmode { margin:18px 32px 0; padding:22px 26px; background:#fff; border:1px solid var(--line); border-radius:20px; display:grid; grid-template-columns:1.3fr 1fr; gap:22px; align-items:center; box-shadow:0 18px 40px -32px rgba(0,0,0,.25); }
+.viewmode h2 { margin:0 0 6px; font-size:26px; } .viewmode p { margin:0; color:var(--mut); }
+.vm-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.button.light { background:#fff; color:var(--fg); border:1px solid var(--line); }
+@media (max-width:820px) { .viewmode { grid-template-columns:1fr; margin:14px 16px 0; } }

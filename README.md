@@ -1,8 +1,36 @@
-# ONCE
+# ONCE — Pay right. Pay once.
 
-*"A shipment shouldn't be financeable twice, and a payment shouldn't go to the wrong account."*
+**A shipment shouldn't be financeable twice, and a payment shouldn't go to the wrong account.**
 
-HUMAN: <one-line founder note>
+ONCE turns a shipment, invoice or order into an on-chain agreement on QDay Aevum testnet: one financing claim, ever; payouts to an identity that can't be silently redirected; every lender, fee and seller paid in one transaction, settled in tUSD8.
+
+**[Live app](https://once-plus.vercel.app)** · **[Demo video](docs/video/once-demo.mp4)** · **[Verify a real shipment](https://once-plus.vercel.app/verify/0x311da938e31cc88cf85b00f0e4fd9d3ba15ec70cea4c9e958896be216e5f4e0b)** · **[Attack lab](https://once-plus.vercel.app/attacks)** · **[Proof table](https://once-plus.vercel.app/proof)** · [Submission text](docs/SUBMISSION.md)
+
+![ONCE landing page](docs/screens/readme/01-landing.png)
+
+## See it in 60 seconds
+
+| | |
+|---|---|
+| ![One transaction, five payouts on the Aevum explorer](docs/screens/readme/02-explorer-settlement.png) | ![Settlement receipt](docs/screens/readme/03-receipt.png) |
+| **One transaction, five payouts.** The real settlement on the Aevum explorer: three lenders, the fee and the exporter paid, and document control handed to the buyer. The buyer held 0 tQDAY. | **A receipt for every payment,** each payout linked to its log on-chain and signed by an ML-DSA-65 attestor you can check in the browser. |
+| ![A duplicate claim reverted on the explorer](docs/screens/readme/04-explorer-duplicate-reverted.png) | ![Attack lab](docs/screens/readme/05-attack-lab.png) |
+| **A second claim is rejected by the contract.** Same bill of lading, altered vessel: `ShipmentExists`, reverted on-chain. | **Five real frauds, all blocked.** Each one was a real transaction against the live contracts, with the contract's own error. |
+| ![Public verify page](docs/screens/readme/06-verify.png) | ![Recipes](docs/screens/readme/07-recipes.png) |
+| **Anyone can check any obligation.** No wallet, no login, same data at `GET /api/v1/verify/<id>`. | **One engine, five recipes, all live:** trade finance, refunds, metered (time or verified tick), shared purchasing, milestones. |
+| ![Dashboard](docs/screens/readme/08-dashboard.png) | ![Proof table](docs/screens/readme/09-proof.png) |
+| **The dashboard** drives every role (carrier, exporter, lenders, recovery, buyer, verifier) against the live contracts. | **Five complete proof runs** on the current contracts, every hash linked to the explorer. |
+
+## Start here
+
+| You are… | Go to |
+|---|---|
+| A judge with 2 minutes | The [video](docs/video/once-demo.mp4), then the [explorer settlement](https://explorer-test.qday.info/tx/0x06708e93afdedf01c2fc798f715082620262fa2513d37620f8ad3ad5dab69ffa) and the [attack lab](https://once-plus.vercel.app/attacks) |
+| A developer | [SDK quick start](#sdk-quick-start), [docs/SDK.md](docs/SDK.md), [docs/API.md](docs/API.md), and the 12-line [verify example](examples/verify-minimal/index.ts) |
+| Running it yourself | [Setup from zero](#setup-from-zero) |
+| Checking the security claims | [Attack suite](#attack-suite), [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md), [Limitations](#limitations) |
+
+## What ONCE is
 
 **ONCE is programmable payment infrastructure for financial obligations on QDay Aevum testnet (chain 44005), settled in tUSD8.** An obligation, such as a shipment, an invoice, an order, a service contract or an AI agent's purchase, becomes an on-chain agreement that can be verified, financed, protected, refunded and settled automatically. Trade finance is the first recipe, not the whole product. Every recipe uses the same financial primitives, SDK and API.
 
@@ -79,17 +107,17 @@ Token: tUSD8 [0x456569838f1d43009A91ebA4263147Afd7233483](https://explorer-test.
 
 ## Demo flow on Aevum (real transactions)
 
-Shipment BL-4471, cocoa, 1.000 tUSD8, run in the same order as the product description's demo flow. Full table with gas: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+Shipment BL-4471, cocoa, 1.000 tUSD8, run in the same order as the product description's demo flow. Current (v3) contracts; machine-readable in [docs/EVIDENCE.json](docs/EVIDENCE.json), full table with gas in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 | Step | What happens | Tx |
 |---|---|---|
-| 1 | Carrier signs BL-4471 (ECDSA + ML-DSA-65); Veil encrypts the contents; registered with the ciphertext hash | [0xc42d4f39…](https://explorer-test.qday.info/tx/0xc42d4f395b55187562f7978cf8609303d777d621e663a29dfb3e80e95670cf37) |
-| 2 | Exporter opens the claim (target 0.70, repay 0.735); lenders A/B/C sign their terms with ML-DSA-65 and fund 0.40 / 0.20 / 0.10; the target is met and the 0.70 advance goes to the exporter | [0x6b393d56…](https://explorer-test.qday.info/tx/0x6b393d569c3a40b63ee5250718fc5c70117275ea87570d26f0dc3c87ca2f9759) [0x15e923ba…](https://explorer-test.qday.info/tx/0x15e923ba1f5130657962dc1efdbd6b91cadf06bc5a0f7d3e33668a005635d44f) [0xde346629…](https://explorer-test.qday.info/tx/0xde3466296b77340b2ac1df2f28abf8510ca124fd73d92d47368ec6482fec56eb) [0xbb18e374…](https://explorer-test.qday.info/tx/0xbb18e37412828adb80a91df7cc61a54244d93241da9df534d7f12116bb940765) |
-| 3 | A second claim using the same BL number with an altered vessel — **reverts on-chain**; a second openClaim — **reverts** | [0x5f84da9a…](https://explorer-test.qday.info/tx/0x5f84da9a034a8b2ef8f60a269aab1c48a5db9e2cf87abc8c44360e64e3d9cd38) [0x53825cb8…](https://explorer-test.qday.info/tx/0x53825cb80e9baca179320f28aec2383c75ebb043355131a6c2f3bf1861ae64ee) |
-| 4 | Exporter's lost wallet replaced through Reroute: the recovery authority signs (ML-DSA-65), the approver approves, the 60 s delay passes | [0xaa0f9a03…](https://explorer-test.qday.info/tx/0xaa0f9a037ebdef1102ec88bfdaf453e618ba03fa5d9df2184c0dad7ea9ac601b) [0x2502cc64…](https://explorer-test.qday.info/tx/0x2502cc6443710c2c9222d6ffc240578b06beeeaae4e616587e7dfff506e5a6f3) [0xf13f85e3…](https://explorer-test.qday.info/tx/0xf13f85e3fde99ca97f59423a39a5d60f65637b94410fab92527cb35c8c579650) |
-| 5 | Carrier confirms delivery; the importer signs the payment offline → "Signed — awaiting settlement" | [0x14291665…](https://explorer-test.qday.info/tx/0x14291665233593293cf8b386e0dc5cd0acd5574baff6ab70fbaf647b5476ae02) |
-| 6 | Relayed: **one transaction, five payouts** — 0.420 / 0.210 / 0.105 / 0.010 / 0.255 (to the exporter's new wallet) — and BL control moves to the importer | [0x4388983b…](https://explorer-test.qday.info/tx/0x4388983bc707a9100eb6dc56f1f2e0bda76eaf4ca3ea693d96e353b03ba36529) |
-| 7 | BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification (verifier ML-DSA-65) → importer refunded | [0x2d7b67df…](https://explorer-test.qday.info/tx/0x2d7b67dfde29c6ffc5cd72ae8e170337ac7a7c39609b9ab568d97c3c04b21cac) [0x68dc0cd1…](https://explorer-test.qday.info/tx/0x68dc0cd1c15de86eac94cb46c452f4b63ed5eff30695ebecd76e2f34c7545718) [0x32a34442…](https://explorer-test.qday.info/tx/0x32a34442f994e7d79508b61d9ad4cde208c84a6ae4368244cf6541e2ebdc55f0) |
+| 1 | Carrier signs BL-4471 (ECDSA + ML-DSA-65); Veil encrypts the contents; registered with the ciphertext hash | [0x56f79471…](https://explorer-test.qday.info/tx/0x56f79471f029fab72a2ef2ee8bb9d25feebd1b491182613b20471366c28be1d4) |
+| 2 | Exporter opens the claim (target 0.70, repay 0.735); lenders A/B/C sign their terms with ML-DSA-65 and fund 0.40 / 0.20 / 0.10 | [0xdd1b5b9a…](https://explorer-test.qday.info/tx/0xdd1b5b9aeb7ec90bc5cad784f74047b2da36b07867e97f97314b286b8f52a603) [0x491d7aa2…](https://explorer-test.qday.info/tx/0x491d7aa2e0f8cbe1756cc8cba52575ee5997533c36a1c695ec73ea6102407ca0) [0x18aabb9f…](https://explorer-test.qday.info/tx/0x18aabb9f819271262c60c3edf147dc918d39ab78df8d3c029b61a769e83736d5) [0x140d3376…](https://explorer-test.qday.info/tx/0x140d337604b7bf92f32e86ab90f1854284050709b70e0a23473b3d1a56bebfa4) |
+| 3 | Same BL number with an altered vessel: **reverts on-chain**; a second openClaim: **reverts** | [0xd63a3331…](https://explorer-test.qday.info/tx/0xd63a33311c13060271074be9943d87e51cc4f675762e34e11da4fc3d2cedfa18) [0x178844a6…](https://explorer-test.qday.info/tx/0x178844a649be26791a8cbc2cf3ab9917df27e8720cb919cc6c975bcafad31daa) |
+| 4 | Exporter's lost wallet replaced through Reroute: recovery key signs (ML-DSA-65), payouts freeze, the approver approves, the 60 s delay passes | [0xa7f30fc3…](https://explorer-test.qday.info/tx/0xa7f30fc3a77c3a9833fea0300f0e5193196a3b4a4bcbf6c751fd3aa67d5471fd) [0x1f071eea…](https://explorer-test.qday.info/tx/0x1f071eeaff7bd76123f8cf1cb32de85d406fabde00bfe35c47f61316d6494523) [0xa7c187ba…](https://explorer-test.qday.info/tx/0xa7c187ba71f5cd0d968dc29f043253cc39553166c3c6afeaf24d2abaeaa6289b) |
+| 5 | Carrier confirms delivery | [0x355b41a4…](https://explorer-test.qday.info/tx/0x355b41a4f4c0220f545fab82219479100c90f47a01c07bff26a597acbccf5e78) |
+| 6 | Buyer signs one authorization (0 tQDAY); relayed: **one transaction, five payouts** (0.420 / 0.210 / 0.105 / 0.010 / 0.255, the exporter's share to its new wallet) and BL control moves to the importer | [0x06708e93…](https://explorer-test.qday.info/tx/0x06708e93afdedf01c2fc798f715082620262fa2513d37620f8ad3ad5dab69ffa) |
+| 7 | BL-4472 (0.20 tUSD8, escrowed, unfinanced) fails verification (verifier ML-DSA-65): the buyer is refunded | [0xa53a7e36…](https://explorer-test.qday.info/tx/0xa53a7e36c001e7abfc5c597619967e144cada379cca40c4f92c5c5f18f34bdad) [0x5753bc4c…](https://explorer-test.qday.info/tx/0x5753bc4c8e2886b090a0b4097b5cdf6d46fd7cdb137aa8fff4b87c997d0e4b70) [0x1068d022…](https://explorer-test.qday.info/tx/0x1068d022d122c1dbf73c5e866ca886ed7d52031f90588d7a8ba1398d9e4b9e7b) |
 
 Screenshots of the dashboard: [docs/screens](docs/screens).
 
