@@ -26,8 +26,8 @@ export default async function Verify({ params }: { params: Promise<{ id: string 
       <p><code>{id}</code></p>
       {!d.exists ? <p data-testid="verify-state"><b>No obligation with this id.</b> Last verified on-chain: block {String(d.lastVerifiedBlock)}.</p> : (
         <table style={{ borderCollapse: "collapse", width: "100%" }}><tbody>
-          {rows.map(([k, v]) => <tr key={k}><td style={{ padding: "6px 8px", borderBottom: "1px solid #ddd", color: "#555" }}>{k}</td><td style={{ padding: "6px 8px", borderBottom: "1px solid #ddd", wordBreak: "break-all" }}>{v}</td></tr>)}
+          {rows.map(([k, v]) => <tr key={k}><td style={{ padding: "6px 8px", borderBottom: "1px solid var(--line)", color: "var(--mut)" }}>{k}</td><td style={{ padding: "6px 8px", borderBottom: "1px solid var(--line)", wordBreak: "break-all" }}>{v}</td></tr>)}
         </tbody></table>)}
-      <p style={{ color: "#666", fontSize: 13 }}>Amounts and addresses on Aevum are public. Duplicate prevention applies within ONCE only.</p>
+      <p style={{ color: "var(--mut)", fontSize: 13 }}>Amounts and addresses on Aevum are public. Duplicate prevention applies within ONCE only.</p>
     </main>);
 }
