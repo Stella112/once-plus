@@ -29,6 +29,9 @@
     "proof": "pnpm --filter @once/tools exec tsx demo/proof.ts",
     "metered:aevum": "pnpm --filter @once/tools exec tsx metered/run.ts",
     "recipes:aevum": "pnpm --filter @once/tools exec tsx recipes/run.ts",
-    "attacks:aevum": "pnpm --filter @once/tools exec tsx attacks/run.ts"
+    "attacks:aevum": "pnpm --filter @once/tools exec tsx attacks/run.ts",
+    "example:verify": "pnpm --filter @once/examples verify",
+    "example:pay": "pnpm --filter @once/examples pay",
+    "bench": "pnpm --filter @once/tools exec tsx bench.ts"
   }
 }

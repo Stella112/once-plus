@@ -1,0 +1,16 @@
+{
+  "name": "@once/examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "tsx verify-minimal/index.ts",
+    "pay": "tsx pay-minimal/index.ts"
+  },
+  "dependencies": {
+    "@once/sdk": "workspace:*",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}
