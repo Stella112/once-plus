@@ -21,3 +21,8 @@ data/mandates
 
 .vercel
 .env*
+docs/video/build/*.webm
+docs/video/build/*.wav
+docs/video/build/*.mp3
+docs/video/build/seg_*
+docs/video/v2/audio/

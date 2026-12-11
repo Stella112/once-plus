@@ -16,7 +16,7 @@ const TITLES: Record<string, string> = {
 
 const caption = async (p: Page, t: string) => p.evaluate((t) => {
   let el = document.getElementById("__cap");
-  if (!el) { el = document.createElement("div"); el.id = "__cap"; Object.assign(el.style, { position: "fixed", left: "0", right: "0", bottom: "0", padding: "14px 24px", background: "rgba(8,14,28,.92)", color: "#fff", font: "600 22px system-ui", zIndex: "99999", borderTop: "3px solid #f5b301" }); document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "__cap"; Object.assign(el.style, { position: "fixed", left: "0", right: "0", bottom: "0", padding: "14px 24px", background: "rgba(17,17,17,.92)", color: "#fff", font: "400 26px Georgia, \"Palatino Linotype\", serif", zIndex: "99999", letterSpacing: "-.01em" }); document.body.appendChild(el); }
   el.textContent = t;
   document.querySelectorAll("nextjs-portal").forEach((n) => ((n as HTMLElement).style.display = "none"));
 }, t);

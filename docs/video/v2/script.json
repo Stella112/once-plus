@@ -1,0 +1,18 @@
+[
+ {"id":"hook","text":"One cargo. One bill of lading. Pledged to around eighteen banks. That's how the Agritrade collapse left lenders exposed to six hundred and seventy million dollars."},
+ {"id":"redirect","text":"And when a fraudster emails, \"we changed our bank account\", the payment lands in the wrong wallet. And it's gone."},
+ {"id":"once","text":"This is ONCE. A payment protocol, live on QDay's Aevum testnet, that turns three promises into contract rules. One claim. Right recipient. One settlement."},
+ {"id":"register","text":"Here's a real run, on chain. The carrier registers bill of lading B L forty-four seventy-one, signed with ECDSA and a post-quantum ML-DSA sixty-five signature. Both are checked on-chain."},
+ {"id":"fund","text":"Three lenders fund a single claim on that shipment."},
+ {"id":"fraud","text":"Now, the fraud. The same bill, with the vessel name changed. Reverted. A second claim on the same shipment. Reverted."},
+ {"id":"settle","text":"Then the buyer signs once, holding zero gas. One transaction pays three lenders, the fee and the exporter, and hands document control to the buyer. Five payouts. One transaction."},
+ {"id":"reroute","text":"Lost your wallet? Changing a payout address needs a post-quantum recovery key, an independent approver and a time delay. Payouts freeze while it's pending, so no email can redirect the money."},
+ {"id":"attacks","text":"We didn't just test the happy path. Five real frauds hit the live contracts: double financing, an altered document, a forged carrier, an early reroute, and the wrong buyer. All five reverted, with the contract's own error."},
+ {"id":"verify","text":"Anyone can check any obligation. No wallet, no login. Every settlement gets a receipt signed by an ML-DSA attestor, and you can verify that signature right in your browser."},
+ {"id":"recipes","text":"Trade finance is the first recipe, not the whole product. The same engine runs refunds, shared purchasing, milestone payments, and metered payments. In verified-tick mode, each tick pays only when a verifier signs it. The moment delivery fails, payment stops, and the rest is refunded."},
+ {"id":"devs","text":"For builders: a TypeScript SDK, a REST API, signed webhooks, and an MCP server, so AI agents can pay within signed spending limits. Checking an obligation takes about a dozen lines."},
+ {"id":"failclosed","text":"The AI document reader is advisory. It shows every field next to its source text and never moves money. And if anything fails, ONCE fails closed. Funds stay where they are."},
+ {"id":"proof","text":"The proof is public. Five complete runs, five of five attacks blocked, over a hundred contract tests, and every number links to the explorer."},
+ {"id":"next","text":"And we're still building. Next: the SMS relay, so ports with weak internet can settle by text. Fiat on and off ramps. Real carrier and bank integrations. KYC. And our post-quantum smart account, already live on testnet, once the bundler can carry it."},
+ {"id":"close","text":"Post-quantum signatures on the decisions that matter. ONCE. Pay right. Pay once."}
+]
